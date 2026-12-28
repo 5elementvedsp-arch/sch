@@ -551,6 +551,7 @@ function debugAssistantKB_() {
 
 function debugAssistantKB() {
   var result = debugAssistantKB_();
+  Logger.log(JSON.stringify(result));
   return {
     total: result.total,
     rowFound: result.rowFound,
