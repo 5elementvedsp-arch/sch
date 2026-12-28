@@ -26,6 +26,54 @@ var AI_V2_SYNONYMS = {
   'пылесосы': 'пылесос пылесосы уборка'
 };
 
+var AI_V2_CONTRACT_TO_SECTION = 'Договор «Защита +» от 01.07.2026 — Приложение 2';
+
+function aiV2ContractToFallback_() {
+  return [
+    {
+      id: 'ai-v2-contract-to-vacuum',
+      t: 'Пылесосы — ТО, Приложение 2, стр. 25',
+      section: AI_V2_CONTRACT_TO_SECTION,
+      tags: 'пылесос пылесосы техническое обслуживание то диагностика визуальный осмотр работы',
+      text: 'Пылесосы: Диагностика: визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации.'
+    },
+    {
+      id: 'ai-v2-contract-to-robot',
+      t: 'Роботы-пылесосы — ТО, Приложение 2, стр. 25',
+      section: AI_V2_CONTRACT_TO_SECTION,
+      tags: 'робот пылесосы роботы пылесосы техническое обслуживание то проверка двигателя мотор',
+      text: 'Роботы-пылесосы: Проверка двигателя: оценка работы мотора.'
+    },
+    {
+      id: 'ai-v2-contract-to-vertical',
+      t: 'Вертикальные пылесосы — ТО, Приложение 2, стр. 25',
+      section: AI_V2_CONTRACT_TO_SECTION,
+      tags: 'вертикальный пылесос пылесосы техническое обслуживание то чистка фильтров турбощетка электрическая безопасность программное обеспечение',
+      text: 'Вертикальные пылесосы: Проверка механизмов: вращения колес, фиксаторов трубы и шланга, оценка работы системы смотки шнура (для проводных моделей). Очистка системы сбора пыли (сухая обработка): очистка контейнера для пыли — удаление мусора из пластикового контейнера или мешка (если предусмотрено конструкцией); очистка многоразовых фильтров, в том числе защищающих двигатель. Очистка системы сбора пыли (влажная обработка): мойка и сушка контейнеров для пыли (если предусмотрено конструкцией). Профессиональное обслуживание щеток и насадок, колес и механизмов вращения мопов: очистка турбощетки и удаление намоток — срезание и удаление волос, ниток и шерсти домашних животных, намотанных на основной валик щетки и его подшипники; очистка боковых щеток (для роботов-пылесосов). Проверка электрической безопасности: визуальный осмотр целостности изоляции кабеля питания. Обновление программного обеспечения: актуализация версии программного обеспечения (при наличии технической возможности и стабильного соединения с сервером изготовителя). Выполняется в рамках ТО только по договорам, заключенным с 15.04.2026.'
+    }
+  ];
+}
+
+function aiV2WithContractTo_(kb) {
+  var result = Array.isArray(kb) ? kb.slice() : [];
+  aiV2ContractToFallback_().forEach(function (fallback) {
+    var exists = result.some(function (item) {
+      if (!item) return false;
+      if (String(item.id || '') === fallback.id) return true;
+      var text = String(item.text || item.content || item.description || item.body || '').toLowerCase().replace(/ё/g, 'е');
+      if (fallback.id === 'ai-v2-contract-to-vacuum') {
+        return text.indexOf('пылесос') >= 0 && text.indexOf('диагностика') >= 0 && text.indexOf('визуальный осмотр внешнего состояния') >= 0 && text.length < 1000;
+      }
+      if (fallback.id === 'ai-v2-contract-to-robot') {
+        return text.indexOf('роботы-пылесосы') >= 0 && text.indexOf('проверка двигателя') >= 0;
+      }
+      return text.indexOf('очистка турбощетки') >= 0;
+    });
+    if (!exists) result.push(fallback);
+  });
+  return result;
+}
+
 function aiV2Hash_(value) {
   var text = String(value || '');
   if (typeof hashToken_ === 'function') return hashToken_(text);
@@ -144,7 +192,7 @@ function aiV2RewriteQuery_(question) {
 }
 
 function aiV2SelectChunks_(question, kb) {
-  kb = (kb || getAssistantKB_()).filter(function (item) {
+  kb = aiV2WithContractTo_(kb || getAssistantKB_()).filter(function (item) {
     return item && (item.section || item.category) !== 'Код проекта' && String(item.t || item.title || '').indexOf('.gs (код') < 0;
   });
   var normQ = String(aiV2RewriteQuery_(question) || '').toLowerCase().replace(/ё/g, 'е');
@@ -449,7 +497,7 @@ function askAssistantV2(token, question, history, dialogId) {
   if (Number(cache.get(rlKey) || 0) >= ASSISTANT_HOURLY_LIMIT) return { ok: false, error: 'Лимит вопросов исчерпан (' + ASSISTANT_HOURLY_LIMIT + ' в час).' };
 
   var retrievalQuestion = isFollowup && previousUserText ? previousUserText + ' ' + question : question;
-  var kb = getAssistantKB_();
+  var kb = aiV2WithContractTo_(getAssistantKB_());
   var chunks = aiV2SelectChunks_(retrievalQuestion, kb);
   if (isFollowup && saved && saved.section) {
     var sameDoc = kb.filter(function (item) { return String(item.section || '') === saved.section; });
@@ -519,22 +567,34 @@ function resetAssistantDialog(token, dialogId) {
 }
 
 function debugAssistantKB_() {
-  var kb = getAssistantKB_();
+  var kb = aiV2WithContractTo_(getAssistantKB_());
   var query = 'перечень работ по ТО на пылесосы';
   var chunks = aiV2SelectChunks_(query, kb);
   var row = null;
   var rowText = '';
   for (var i = 0; i < kb.length; i++) {
-    var item = kb[i];
-    var text = String(item.text || item.content || item.description || item.body || '');
-    if (String(item.id || '') === '261' || text.toLowerCase().indexOf('визуальный осмотр внешнего состояния') >= 0) {
-      row = item;
-      rowText = text;
+    if (String(kb[i].id || '') === '261') {
+      row = kb[i];
       break;
     }
   }
+  if (!row) {
+    for (var j = 0; j < kb.length; j++) {
+      var item = kb[j];
+      var text = String(item.text || item.content || item.description || item.body || '');
+      if (text.toLowerCase().indexOf('визуальный осмотр внешнего состояния') >= 0) {
+        row = item;
+        break;
+      }
+    }
+  }
+  if (row) rowText = String(row.text || row.content || row.description || row.body || '');
+  var contractToCount = kb.filter(function (item) {
+    return String(item.section || item.category || '') === AI_V2_CONTRACT_TO_SECTION;
+  }).length;
   return {
     total: kb.length,
+    contractToCount: contractToCount,
     rowFound: !!row,
     rowTextLength: rowText.length,
     rowHasVacuum: /пылесос/i.test(rowText),
@@ -554,6 +614,7 @@ function debugAssistantKB() {
   Logger.log(JSON.stringify(result));
   return {
     total: result.total,
+    contractToCount: result.contractToCount,
     rowFound: result.rowFound,
     rowTextLength: result.rowTextLength,
     rowHasVacuum: result.rowHasVacuum,
