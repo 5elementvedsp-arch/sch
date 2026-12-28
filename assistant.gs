@@ -143,22 +143,29 @@ function aiV2RewriteQuery_(question) {
 
 function aiV2SelectChunks_(question, kb) {
   kb = (kb || getAssistantKB_()).filter(function (item) {
-    return item && item.section !== 'Код проекта' && String(item.t || '').indexOf('.gs (код') < 0;
+    return item && (item.section || item.category) !== 'Код проекта' && String(item.t || item.title || '').indexOf('.gs (код') < 0;
   });
-  var normQ = aiV2RewriteQuery_(question);
-  var words = qWords_(normQ);
+  var normQ = String(aiV2RewriteQuery_(question) || '').toLowerCase().replace(/ё/g, 'е');
+  var words = qWords_(normQ).map(function (w) {
+    return String(w).toLowerCase().replace(/ё/g, 'е');
+  });
   if (!words.length) return [];
+  var workListQuery = /(перечень|список|какие\s+работы|что\s+входит|что\s+делают|регламент)/.test(normQ);
+  var toQuery = /(^|[^а-яa-z0-9])то([^а-яa-z0-9]|$)|техническ|обслужива|стираль|посудомо|микроволнов|водонагрев/.test(normQ);
   var qStems = {};
-  words.forEach(function (w) { qStems[w] = stemRu_(w); });
+  words.forEach(function (w) {
+    qStems[w] = String(stemRu_(w) || '').toLowerCase().replace(/ё/g, 'е');
+  });
   var scored = kb.map(function (item) {
-    var title = String(item.t || '');
-    var tags = String(item.tags || '');
-    var text = String(item.text || '');
-    var hay = (title + ' ' + tags + ' ' + text).toLowerCase().replace(/ё/g, 'е');
-    var titleHay = (title + ' ' + tags).toLowerCase().replace(/ё/g, 'е');
+    var title = String(item.t || item.title || '');
+    var tags = String(item.tags || item.keywords || '');
+    var text = String(item.text || item.content || item.description || item.body || '');
+    var section = String(item.section || item.category || '');
+    var hay = (title + ' ' + tags + ' ' + text + ' ' + section).toLowerCase().replace(/ё/g, 'е');
+    var titleHay = (title + ' ' + tags + ' ' + section).toLowerCase().replace(/ё/g, 'е');
     var titleStems = {};
     (title + ' ' + tags).toLowerCase().replace(/ё/g, 'е').split(/[^а-яa-z0-9]+/).forEach(function (w) {
-      if (w.length >= 3) titleStems[stemRu_(w)] = true;
+      if (w.length >= 3) titleStems[String(stemRu_(w) || '').toLowerCase().replace(/ё/g, 'е')] = true;
     });
     var score = 0;
     words.forEach(function (w) {
@@ -174,6 +181,7 @@ function aiV2SelectChunks_(question, kb) {
       var phrase = words[i] + ' ' + words[i + 1];
       if (phrase.length > 6 && hay.indexOf(phrase) >= 0) score += 5;
     }
+    if (workListQuery && toQuery && /(работ|диагност|осмотр|чистк|проверк|обслужива|техническ)/.test(hay)) score += 4;
     return { item: item, score: score };
   }).sort(function (a, b) { return b.score - a.score; });
   if (!scored.length || scored[0].score === 0) return [];
@@ -192,16 +200,21 @@ function aiV2BuildPrompt_(chunks) {
   var parts = [];
   var used = 0;
   (chunks || []).forEach(function (c) {
-    var s = '### ' + (c.t || '');
-    if (c.section) s += ' [Документ: ' + c.section + ']';
-    s += '\n' + (c.text || '');
+    var title = String(c.t || c.title || '');
+    var text = String(c.text || c.content || c.description || c.body || '');
+    var section = String(c.section || c.category || '');
+    var s = '### ' + title;
+    if (section) s += ' [Документ: ' + section + ']';
+    s += '\n' + text;
     if (used + s.length > budget) return;
     parts.push(s);
     used += s.length;
   });
   if (!parts.length && chunks && chunks.length) {
     var c = chunks[0];
-    parts.push(('### ' + (c.t || '') + '\n' + (c.text || '')).slice(0, budget));
+    var title = String(c.t || c.title || '');
+    var text = String(c.text || c.content || c.description || c.body || '');
+    parts.push(('### ' + title + '\n' + text).slice(0, budget));
   }
   var kbBlock = parts.length ? 'СПРАВОЧНАЯ БАЗА:\n' + parts.join('\n\n') : 'СПРАВОЧНАЯ БАЗА ПУСТА. Верни ровно строку [NO_ANSWER].';
   var fewShotExamples = '\n\nПРИМЕРЫ ПРАВИЛЬНЫХ ОТВЕТОВ:\n' +
