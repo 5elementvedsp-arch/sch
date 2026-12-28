@@ -612,7 +612,7 @@ function askAssistantV2(token, question, history, dialogId) {
     return { ok: true, reset: true, answer: 'Диалог очищен. Можно задать новый вопрос.', followup: '', section: '', grounded: false, noAnswer: false };
   }
 
-  if (typeof isMetaQuestion_ === 'function' && isMetaQuestion_(question)) {
+  if (!aiV2IsContractCategoryListQuery_(question) && typeof isMetaQuestion_ === 'function' && isMetaQuestion_(question)) {
     if (/^(привет|здравствуйте|добрый день|добрый вечер)(\s|$)/i.test(norm)) {
       return { ok: true, answer: 'Здравствуйте. Я помощник по документам портала ПАТИО. Напишите вопрос по нужному документу или теме.', followup: 'О каком документе вопрос?', section: '', grounded: false, noAnswer: false, reset: false };
     }
