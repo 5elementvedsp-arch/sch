@@ -392,9 +392,7 @@
 
     let animationsEnabled = true;
     let particlesRAF = null;
-    let cursorRAF = null;
     let particlesController = null;
-    let cursorController = null;
 
     function getInitialTheme() {
       const saved = storageGet(THEME_KEY);
@@ -443,10 +441,6 @@
       if (particlesController) {
         if (enabled) particlesController.start();
         else particlesController.stop();
-      }
-      if (cursorController) {
-        if (enabled) cursorController.start();
-        else cursorController.stop();
       }
     }
     function toggleAnimations() {
@@ -989,35 +983,13 @@
       const ring = document.getElementById('cursorRing');
       const dot = document.getElementById('cursorDot');
       if (!ring || !dot) return;
-      let mx = -100;
-      let my = -100;
-      let rx = -100;
-      let ry = -100;
-
-      function cursorLoop() {
-        cursorRAF = null;
-        if (!animationsEnabled) return;
-        rx += (mx - rx) * 0.18;
-        ry += (my - ry) * 0.18;
-        ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
-        cursorRAF = requestAnimationFrame(cursorLoop);
-      }
-
-      cursorController = {
-        start: function () {
-          if (!animationsEnabled || cursorRAF !== null) return;
-          cursorRAF = requestAnimationFrame(cursorLoop);
-        },
-        stop: function () {
-          if (cursorRAF !== null) cancelAnimationFrame(cursorRAF);
-          cursorRAF = null;
-        }
-      };
 
       document.addEventListener('mousemove', e => {
-        mx = e.clientX;
-        my = e.clientY;
-        if (animationsEnabled) dot.style.transform = `translate(${mx - 3}px, ${my - 3}px)`;
+        if (!animationsEnabled) return;
+        const x = e.clientX;
+        const y = e.clientY;
+        dot.style.transform = `translate(${x - 3}px, ${y - 3}px)`;
+        ring.style.transform = `translate(${x - 18}px, ${y - 18}px)`;
       });
       document.addEventListener('mouseover', e => {
         const target = e.target.closest('button, a, input, label, .hover-target');
