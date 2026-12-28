@@ -1,0 +1,56 @@
+name: Check HTML and JavaScript
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check HTML and JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+
+          const htmlFiles = [];
+          function walk(directory) {
+            for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+              if (entry.name === '.git' || entry.name === 'node_modules') continue;
+              const fullPath = path.join(directory, entry.name);
+              if (entry.isDirectory()) walk(fullPath);
+              else if (entry.isFile() && entry.name.endsWith('.html')) htmlFiles.push(fullPath);
+            }
+          }
+          walk('.');
+
+          if (htmlFiles.length === 0) {
+            throw new Error('No HTML files found');
+          }
+
+          for (const file of htmlFiles) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+
+            for (const [index, match] of scripts.entries()) {
+              try {
+                new Function(match[1]);
+              } catch (error) {
+                console.error(`JavaScript syntax error in ${file}, script ${index + 1}: ${error.message}`);
+                process.exit(1);
+              }
+            }
+
+            console.log(`OK: ${file}`);
+          }
+          NODE
