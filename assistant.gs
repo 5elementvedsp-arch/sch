@@ -1,5 +1,5 @@
-var AI_V2_CACHE_PREFIX = 'aiansV3:';
-var AI_V2_INDEX_KEY = 'aiqidxV3';
+var AI_V2_CACHE_PREFIX = 'aiansV4:';
+var AI_V2_INDEX_KEY = 'aiqidxV4';
 
 var AI_V2_CONTEXT_TTL = 7200;
 var AI_V2_HISTORY_LIMIT = 16;
@@ -202,6 +202,7 @@ function aiV2SelectChunks_(question, kb) {
   if (!words.length) return [];
   var workListQuery = /(перечень|список|какие\s+работы|что\s+входит|что\s+делают|регламент)/.test(normQ);
   var toQuery = /(^|[^а-яa-z0-9])то([^а-яa-z0-9]|$)|техническ|обслужива|стираль|посудомо|микроволнов|водонагрев/.test(normQ);
+  var vacuumCategoryQuery = toQuery && /пылесос|категор/.test(normQ);
   var qStems = {};
   words.forEach(function (w) {
     qStems[w] = String(stemRu_(w) || '').toLowerCase().replace(/ё/g, 'е');
@@ -232,6 +233,7 @@ function aiV2SelectChunks_(question, kb) {
       if (phrase.length > 6 && hay.indexOf(phrase) >= 0) score += 5;
     }
     if (workListQuery && toQuery && /(работ|диагност|осмотр|чистк|проверк|обслужива|техническ)/.test(hay)) score += 4;
+    if (vacuumCategoryQuery && String(item.id || '').indexOf('ai-v2-contract-to-') === 0) score += 20;
     return { item: item, score: score };
   }).sort(function (a, b) { return b.score - a.score; });
   if (!scored.length || scored[0].score === 0) return [];
@@ -279,6 +281,7 @@ function aiV2BuildPrompt_(chunks) {
     'Отвечай ИСКЛЮЧИТЕЛЬНО на основе СПРАВОЧНОЙ БАЗЫ ниже. Не выдумывай факты, цифры или правила. ' +
     'Используй историю диалога только для понимания вопроса, местоимений и продолжений; не используй её как источник новых фактов. ' +
     'Отвечай полно: включи все существенные пункты из найденных фрагментов, не обрезай списки и не теряй условия. ' +
+    'Если в фрагментах есть связанные категории или подкатегории, включая категории «Пылесосы», «Роботы-пылесосы» и «Вертикальные пылесосы», перечисли все; не оставляй только первые две. ' +
     'Если вопрос неполный или контекст неоднозначен, задай один короткий уточняющий вопрос вместо выдумывания. ' +
     'Если необходимых данных нет в базе — верни ровно одну строку: [NO_ANSWER]. ' +
     'Не используй Markdown или HTML. Списки пиши с новой строки с тире «— ». ' +
