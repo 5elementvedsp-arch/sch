@@ -21,7 +21,9 @@ var AI_V2_SYNONYMS = {
   'нрп': 'неремонтопригодность акт',
   'сц': 'сервисный центр',
   'авр': 'акт выполненных работ',
-  'то': 'техническое обслуживание'
+  'то': 'техническое обслуживание',
+  'пылесос': 'пылесос пылесосы уборка',
+  'пылесосы': 'пылесос пылесосы уборка'
 };
 
 function aiV2Hash_(value) {
@@ -514,6 +516,37 @@ function resetAssistantDialog(token, dialogId) {
   if (!requireAdmin_(token)) return { ok: false, error: 'Раздел временно доступен только администраторам' };
   aiV2ClearContext_(token, String(dialogId || '').slice(0, 100));
   return { ok: true };
+}
+
+function debugAssistantKB_() {
+  var kb = getAssistantKB_();
+  var query = 'перечень работ по ТО на пылесосы';
+  var chunks = aiV2SelectChunks_(query, kb);
+  var row = null;
+  var rowText = '';
+  for (var i = 0; i < kb.length; i++) {
+    var item = kb[i];
+    var text = String(item.text || item.content || item.description || item.body || '');
+    if (String(item.id || '') === '261' || text.toLowerCase().indexOf('визуальный осмотр внешнего состояния') >= 0) {
+      row = item;
+      rowText = text;
+      break;
+    }
+  }
+  return {
+    total: kb.length,
+    rowFound: !!row,
+    rowTextLength: rowText.length,
+    rowHasVacuum: /пылесос/i.test(rowText),
+    rowHasWorkTerms: /(работ|диагност|осмотр|чистк|проверк)/i.test(rowText),
+    selectedCount: chunks.length,
+    selected: chunks.map(function (item) {
+      return {
+        title: String(item.t || item.title || ''),
+        section: String(item.section || item.category || '')
+      };
+    })
+  };
 }
 
 function testAssistantV2() {
