@@ -549,6 +549,18 @@ function debugAssistantKB_() {
   };
 }
 
+function debugAssistantKB() {
+  var result = debugAssistantKB_();
+  return {
+    total: result.total,
+    rowFound: result.rowFound,
+    rowTextLength: result.rowTextLength,
+    rowHasVacuum: result.rowHasVacuum,
+    rowHasWorkTerms: result.rowHasWorkTerms,
+    selectedCount: result.selectedCount
+  };
+}
+
 function testAssistantV2() {
   var started = Date.now();
   var r = aiV2Call_(
