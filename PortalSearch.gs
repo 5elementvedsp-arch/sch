@@ -54,7 +54,7 @@ function portalSearchTokenize_(question) {
   var norm = portalSearchNormalize_(question);
   var raw = norm ? norm.split(' ') : [];
   var stop = {
-    'что': true, 'какой': true, 'какая': true, 'какие': true, 'где': true,
+    'что': true, 'как': true, 'какой': true, 'какая': true, 'какие': true, 'где': true,
     'когда': true, 'почему': true, 'зачем': true, 'нужно': true, 'нужна': true,
     'пожалуйста': true, 'помоги': true, 'помогите': true, 'покажи': true,
     'найди': true, 'найти': true, 'расскажи': true, 'скажи': true, 'ответь': true,
@@ -103,6 +103,27 @@ function portalSearchTokens_(question) {
     expandedNorm: expanded.norm,
     raw: original.raw
   };
+}
+
+function portalSearchIsGenericQueryWord_(word) {
+  return /^(как|оформить|оформление|оформления|заполнить|заполнение|заполнять|сделать|отправить|передать|получить|провести|подать|подача|создать|изменить|указать|написать)$/.test(word);
+}
+
+function portalSearchTopicWords_(parsed) {
+  return (parsed.words || []).concat(parsed.expandedWords || []).filter(function (word) {
+    return !portalSearchIsGenericQueryWord_(word);
+  });
+}
+
+function portalSearchHasTopicToken_(item, words) {
+  var hay = portalSearchNormalize_(
+    String(item.t || item.title || '') + ' ' + String(item.tags || item.keywords || '') + ' ' +
+    String(item.section || item.category || '') + ' ' + portalSearchText_(item)
+  );
+  return words.some(function (word) {
+    var stem = portalSearchStem_(word);
+    return hay.indexOf(word) >= 0 || (stem.length >= 3 && hay.indexOf(stem) >= 0);
+  });
 }
 
 function portalSearchText_(item) {
@@ -169,8 +190,9 @@ function portalSearchScore_(item, tokens, norm, expandedTokens, allowPartialCate
       var stem = portalSearchStem_(word);
       var hit = hay.indexOf(word) >= 0 || (stem.length >= 3 && hay.indexOf(stem) >= 0);
       var titleHit = titleHay.indexOf(word) >= 0 || (stem.length >= 3 && titleHay.indexOf(stem) >= 0);
-      if (hit) score += hitWeight;
-      if (titleHit) score += titleWeight;
+      var generic = portalSearchIsGenericQueryWord_(word);
+      if (hit) score += generic ? Math.min(hitWeight, 0.5) : hitWeight;
+      if (titleHit) score += generic ? Math.min(titleWeight, 1) : titleWeight;
     });
   }
   scoreWords(tokens, 2, 5);
@@ -268,6 +290,16 @@ function portalSearchResultSource_(result) {
     source: String(result.source || '').slice(0, 500),
     url: url.slice(0, 2000)
   };
+}
+
+function portalSearchResultGroupKey_(item) {
+  var rawTitle = String(item.t || item.title || '');
+  var title = portalSearchNormalize_(rawTitle.replace(/\s*\(\d+\)\s*$/g, ''));
+  var section = portalSearchNormalize_(String(item.section || item.category || ''));
+  if (item.instr) return 'instr|' + title + '|' + section;
+  if (title) return 'doc|' + title;
+  var text = portalSearchText_(item);
+  return section || (text.length + '|' + text.slice(0, 80) + '|' + text.slice(-80));
 }
 
 function portalSearchUniqueKb_(kb) {
@@ -423,10 +455,12 @@ function portalSearch(token, question, sourceFilter, context) {
     return portalSearchMatchesFilter_(item, filter);
   });
   var parsed = portalSearchTokens_(resolved.retrievalQuery);
+  var topicWords = portalSearchTopicWords_(parsed);
+  var requireTopic = topicWords.length > 0;
   var scored = kb.map(function (item) {
     return { item: item, score: portalSearchScore_(item, parsed.words, parsed.norm, parsed.expandedWords, resolved.categoryFollowup) };
   }).filter(function (entry) {
-    return entry.score > 0;
+    return entry.score > 0 && (!requireTopic || portalSearchHasTopicToken_(entry.item, topicWords));
   }).sort(function (a, b) {
     return b.score - a.score;
   });
@@ -467,7 +501,7 @@ function portalSearch(token, question, sourceFilter, context) {
     var title = String(item.t || item.title || '');
     var section = String(item.section || item.category || '');
     var text = portalSearchText_(item);
-    var key = item.instr ? ('instr|' + title + '|' + section) : (section || title || (text.length + '|' + text.slice(0, 80) + '|' + text.slice(-80)));
+    var key = portalSearchResultGroupKey_(item);
     if (seen[key]) continue;
     seen[key] = true;
     var limit = results.length === 0 ? PORTAL_SEARCH_TOP_CHARS : PORTAL_SEARCH_OTHER_CHARS;
