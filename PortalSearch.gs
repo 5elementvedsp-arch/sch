@@ -70,6 +70,20 @@ function portalSearchScore_(item, tokens, norm) {
   return score;
 }
 
+function portalSearchIsWorkListQuery_(norm) {
+  return /(перечень|список|какие\s+работы|что\s+входит|что\s+делают|регламент|(^|\s)то(\s|$)|техническ|обслужива)/.test(norm);
+}
+
+function portalSearchIsContractWorkItem_(item) {
+  var title = String(item.t || item.title || '');
+  var section = String(item.section || item.category || '');
+  var source = String(item.source || '');
+  var meta = portalSearchNormalize_(title + ' ' + section + ' ' + source);
+  var text = portalSearchNormalize_(portalSearchText_(item));
+  return /договор|защита|dogovor|zashhita|contract/.test(meta) &&
+    /диагност|осмотр|проверк|чистк|обслужива|работ/.test(text);
+}
+
 function portalSearchUniqueKb_(kb) {
   var seen = {};
   return (Array.isArray(kb) ? kb : []).filter(function (item) {
@@ -86,7 +100,11 @@ function portalSearchUniqueKb_(kb) {
 
 function portalSearchKb_() {
   var kb = typeof getAssistantKB_ === 'function' ? getAssistantKB_() : [];
-  if (typeof aiV2WithContract_ === 'function') kb = aiV2WithContract_(kb);
+  if (typeof aiV2WithContract_ === 'function') {
+    kb = aiV2WithContract_(kb);
+  } else if (typeof aiV2ContractPdfChunks_ === 'function') {
+    kb = kb.concat(aiV2ContractPdfChunks_());
+  }
   return portalSearchUniqueKb_(kb);
 }
 
@@ -137,6 +155,14 @@ function portalSearch(token, question) {
   }).sort(function (a, b) {
     return b.score - a.score;
   });
+  if (portalSearchIsWorkListQuery_(parsed.norm)) {
+    scored.sort(function (a, b) {
+      var aContract = portalSearchIsContractWorkItem_(a.item) ? 1 : 0;
+      var bContract = portalSearchIsContractWorkItem_(b.item) ? 1 : 0;
+      if (aContract !== bContract) return bContract - aContract;
+      return b.score - a.score;
+    });
+  }
 
   var results = [];
   var seen = {};
@@ -145,7 +171,7 @@ function portalSearch(token, question) {
     var title = String(item.t || item.title || '');
     var section = String(item.section || item.category || '');
     var text = portalSearchText_(item);
-    var key = title + '|' + section + '|' + text.length + '|' + text.slice(0, 80) + '|' + text.slice(-80);
+    var key = section || title || (text.length + '|' + text.slice(0, 80) + '|' + text.slice(-80));
     if (seen[key]) continue;
     seen[key] = true;
     var limit = results.length === 0 ? PORTAL_SEARCH_TOP_CHARS : PORTAL_SEARCH_OTHER_CHARS;
