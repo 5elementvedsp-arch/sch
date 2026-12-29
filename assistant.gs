@@ -237,15 +237,25 @@ function aiV2ContractPdfChunks_() {
   });
 }
 
+function aiV2ContractChunkExists_(item, chunk) {
+  if (!item) return false;
+  if (String(item.id || '') === chunk.id) return true;
+  var title = String(item.t || item.title || '');
+  var section = String(item.section || item.category || '');
+  if (title === chunk.title || section === chunk.section) return true;
+  var source = String(item.source || '');
+  if (source.indexOf(AI_V2_CONTRACT_PDF_FILE) >= 0 && title.indexOf('стр. ' + chunk.page) >= 0) return true;
+  var text = String(item.text || item.content || item.description || item.body || '');
+  return !!text && text.length === chunk.text.length &&
+    text.slice(0, 100) === chunk.text.slice(0, 100) &&
+    text.slice(-100) === chunk.text.slice(-100);
+}
+
 function aiV2WithContract_(kb) {
   var result = Array.isArray(kb) ? kb.slice() : [];
   aiV2ContractPdfChunks_().forEach(function (chunk) {
     var exists = result.some(function (item) {
-      if (!item) return false;
-      if (String(item.id || '') === chunk.id) return true;
-      var source = String(item.source || '');
-      var title = String(item.t || item.title || '');
-      return source.indexOf(AI_V2_CONTRACT_PDF_FILE) >= 0 && title.indexOf('стр. ' + chunk.page) >= 0;
+      return aiV2ContractChunkExists_(item, chunk);
     });
     if (!exists) result.push(chunk);
   });
@@ -790,8 +800,10 @@ function debugAssistantKB_() {
     }
   }
   if (row) rowText = String(row.text || row.content || row.description || row.body || '');
-  var contractPageCount = kb.filter(function (item) {
-    return String(item.id || '').indexOf('contract-pdf-v1-') === 0 || String(item.source || '').indexOf(AI_V2_CONTRACT_PDF_FILE) >= 0;
+  var contractPageCount = aiV2ContractPdfChunks_().filter(function (chunk) {
+    return kb.some(function (item) {
+      return aiV2ContractChunkExists_(item, chunk);
+    });
   }).length;
   return {
     total: kb.length,
@@ -804,6 +816,7 @@ function debugAssistantKB_() {
     selectedCount: chunks.length,
     selected: chunks.map(function (item) {
       return {
+        id: String(item.id || ''),
         title: String(item.t || item.title || ''),
         section: String(item.section || item.category || '')
       };
