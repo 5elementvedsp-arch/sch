@@ -63,6 +63,8 @@ h1 { margin-bottom: 10px; font-size: clamp(25px, 4vw, 38px); line-height: 1.15; 
 .result h2 { margin-bottom: 8px; font-size: 18px; line-height: 1.35; }
 .meta { margin-bottom: 16px; color: var(--primary); font-size: 12px; line-height: 1.5; }
 .source { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.document-link { display: inline-block; margin-top: 14px; padding: 9px 14px; border-radius: 9px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
+.document-link:hover { background: var(--primary-dark); }
 .result-text { max-height: 520px; overflow: auto; color: var(--text); font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
 .truncated { display: block; margin-top: 12px; color: var(--muted); font-size: 12px; }
 .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
@@ -198,6 +200,15 @@ function renderResults(res) {
       meta.appendChild(source);
     }
     card.appendChild(meta);
+    if (result.url && /^https?:\/\//i.test(result.url)) {
+      var link = document.createElement('a');
+      link.className = 'document-link';
+      link.href = result.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Открыть документ ↗';
+      card.appendChild(link);
+    }
     var text = document.createElement('div');
     text.className = 'result-text';
     text.textContent = result.text || '';

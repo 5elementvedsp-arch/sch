@@ -98,6 +98,61 @@ function portalSearchUniqueKb_(kb) {
   });
 }
 
+function portalSearchInstrDocuments_() {
+  var cacheKey = 'portal:instr:docs:v1';
+  var cache = typeof CacheService !== 'undefined' ? CacheService.getScriptCache() : null;
+  if (cache) {
+    var cached = cache.get(cacheKey);
+    if (cached) {
+      try { return JSON.parse(cached); } catch (e) {}
+    }
+  }
+  if (typeof HtmlService === 'undefined') return [];
+  try {
+    var raw = HtmlService.createTemplateFromFile('Instr').getRawContent();
+    var match = String(raw || '').match(/const docs=\[([\s\S]*?)\];/);
+    if (!match) return [];
+    var docs = [];
+    match[1].split('\n').forEach(function (line) {
+      var text = line.trim().replace(/,$/, '');
+      if (text.charAt(0) !== '{' || text.charAt(text.length - 1) !== '}') return;
+      var json = text.replace(/([\{,]\s*)([A-Za-z]+):/g, '$1"$2":');
+      try {
+        var doc = JSON.parse(json);
+        if (!doc.t || !doc.l || !/^https?:\/\//i.test(doc.l)) return;
+        docs.push({
+          title: String(doc.t || ''),
+          description: String(doc.d || ''),
+          category: String(doc.c || ''),
+          keywords: String(doc.k || ''),
+          url: String(doc.l || '')
+        });
+      } catch (e) {}
+    });
+    if (cache) {
+      try { cache.put(cacheKey, JSON.stringify(docs), 300); } catch (e) {}
+    }
+    return docs;
+  } catch (e) {
+    return [];
+  }
+}
+
+function portalSearchInstrKb_() {
+  return portalSearchInstrDocuments_().map(function (doc) {
+    return {
+      t: doc.title,
+      title: doc.title,
+      tags: [doc.category, doc.keywords, doc.description].join(' '),
+      text: doc.title + '\n' + doc.description + '\nКатегория: ' + doc.category + '\nКлючевые слова: ' + doc.keywords,
+      section: 'Instr — ' + doc.category,
+      source: 'Instr — ' + doc.category,
+      url: doc.url,
+      instr: true
+    };
+  });
+}
+
 function portalSearchKb_() {
   var kb = typeof getAssistantKB_ === 'function' ? getAssistantKB_() : [];
   if (typeof aiV2WithContract_ === 'function') {
@@ -105,6 +160,7 @@ function portalSearchKb_() {
   } else if (typeof aiV2ContractPdfChunks_ === 'function') {
     kb = kb.concat(aiV2ContractPdfChunks_());
   }
+  kb = kb.concat(portalSearchInstrKb_());
   return portalSearchUniqueKb_(kb);
 }
 
@@ -171,7 +227,7 @@ function portalSearch(token, question) {
     var title = String(item.t || item.title || '');
     var section = String(item.section || item.category || '');
     var text = portalSearchText_(item);
-    var key = section || title || (text.length + '|' + text.slice(0, 80) + '|' + text.slice(-80));
+    var key = item.instr ? ('instr|' + title + '|' + section) : (section || title || (text.length + '|' + text.slice(0, 80) + '|' + text.slice(-80)));
     if (seen[key]) continue;
     seen[key] = true;
     var limit = results.length === 0 ? PORTAL_SEARCH_TOP_CHARS : PORTAL_SEARCH_OTHER_CHARS;
@@ -179,6 +235,7 @@ function portalSearch(token, question) {
       title: title,
       section: section,
       source: String(item.source || ''),
+      url: String(item.url || ''),
       text: text.slice(0, limit),
       truncated: text.length > limit,
       score: Math.round(scored[i].score * 10) / 10
