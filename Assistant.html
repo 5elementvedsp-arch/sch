@@ -50,6 +50,14 @@ h1 { margin-bottom: 10px; font-size: clamp(25px, 4vw, 38px); line-height: 1.15; 
 #searchButton { padding: 0 22px; border: 0; border-radius: 11px; background: var(--primary); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 #searchButton:hover { background: var(--primary-dark); }
 #searchButton:disabled { cursor: wait; opacity: .6; }
+.search-options { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 14px; color: var(--muted); font-size: 13px; }
+#sourceFilter { padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px; outline: none; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+#sourceFilter:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.hint { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.history-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.history-block[hidden] { display: none; }
+.history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+.history-clear { padding: 0; border: 0; background: transparent; color: var(--primary); font: inherit; font-size: 12px; cursor: pointer; }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .quick button { padding: 7px 11px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
 .quick button:hover { border-color: var(--primary); color: var(--primary); }
@@ -62,6 +70,18 @@ h1 { margin-bottom: 10px; font-size: clamp(25px, 4vw, 38px); line-height: 1.15; 
 .source { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
 .document-link { display: inline-block; margin-top: 14px; padding: 9px 14px; border-radius: 9px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
 .document-link:hover { background: var(--primary-dark); }
+.result-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.result-actions .document-link { margin-top: 0; }
+.explain-button { padding: 9px 14px; border: 1px solid var(--primary); border-radius: 9px; background: transparent; color: var(--primary); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.explain-button:hover { background: var(--primary-soft); }
+.explain-button:disabled { cursor: wait; opacity: .6; }
+.explanation { margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 11px; background: var(--bg); }
+.explanation h3 { margin-bottom: 8px; font-size: 15px; }
+.explanation-source { margin-bottom: 10px; color: var(--primary); font-size: 12px; line-height: 1.5; }
+.explanation-source a { display: inline-block; margin-left: 8px; color: var(--primary); }
+.explanation-text { color: var(--text); font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+.explanation-note { display: block; margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.explanation-status { margin-top: 12px; color: var(--muted); font-size: 12px; }
 .result-text { max-height: 520px; overflow: auto; color: var(--text); font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
 .truncated { display: block; margin-top: 12px; color: var(--muted); font-size: 12px; }
 .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
@@ -84,16 +104,29 @@ h1 { margin-bottom: 10px; font-size: clamp(25px, 4vw, 38px); line-height: 1.15; 
   <section class="hero">
     <p class="eyebrow">База знаний портала</p>
     <h1>Найдите нужный документ</h1>
-    <p>Введите вопрос или название категории. Показываем точные фрагменты документов и источник, без генерации ответа моделью.</p>
+    <p>Введите вопрос или название категории. Показываем точные фрагменты документов и источник. Объяснение доступно по кнопке у каждого результата.</p>
     <form id="searchForm">
       <input id="query" type="search" autocomplete="off" placeholder="Например: перечень работ по ТО на пылесосы" aria-label="Поисковый запрос">
       <button id="searchButton" type="submit">Найти</button>
     </form>
+    <div class="search-options">
+      <label for="sourceFilter">Источник:</label>
+      <select id="sourceFilter" aria-label="Источник документов">
+        <option value="all">Всё</option>
+        <option value="contract">Договор</option>
+        <option value="instr">Инструкции</option>
+      </select>
+    </div>
     <div class="quick" id="quick">
       <button type="button" data-q="перечень работ по ТО на пылесосы">Пылесосы</button>
       <button type="button" data-q="перечень работ по ТО на газонокосилки">Газонокосилки</button>
       <button type="button" data-q="на какие категории ты знаешь перечень работ по ТО?">Все категории ТО</button>
       <button type="button" data-q="где найти инструкцию по оформлению доставки?">Инструкция по доставке</button>
+    </div>
+    <p class="hint">Можно продолжить предыдущий запрос: «а что входит?», «подробнее» или «а для роботов?».</p>
+    <div class="history-block" id="historyBlock" hidden>
+      <div class="history-head"><span>Недавние запросы</span><button type="button" class="history-clear" id="clearHistory">Очистить</button></div>
+      <div class="quick" id="historyList"></div>
     </div>
   </section>
   <div id="status" role="status" aria-live="polite"></div>
@@ -102,12 +135,18 @@ h1 { margin-bottom: 10px; font-size: clamp(25px, 4vw, 38px); line-height: 1.15; 
 <script>
 var TOKEN = '<?= pageToken ?>';
 var PAGE_KEY = '<?= pageKey ?>';
+var HISTORY_KEY = 'patio_portal_search_history_v1';
 var busy = false;
 var form = document.getElementById('searchForm');
 var queryInput = document.getElementById('query');
 var searchButton = document.getElementById('searchButton');
+var sourceFilter = document.getElementById('sourceFilter');
 var statusEl = document.getElementById('status');
 var resultsEl = document.getElementById('results');
+var historyBlock = document.getElementById('historyBlock');
+var historyList = document.getElementById('historyList');
+var recentQueries = [];
+var lastContext = { previousQuery: '', previousSection: '', previousTitle: '' };
 
 function setStatus(text, isError) {
   statusEl.textContent = text || '';
@@ -116,6 +155,48 @@ function setStatus(text, isError) {
 
 function showError(message) {
   setStatus(message || 'Не удалось выполнить поиск. Попробуйте ещё раз.', true);
+}
+
+function readHistory() {
+  try {
+    var parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(function (q) {
+      return typeof q === 'string' && q.trim();
+    }).map(function (q) {
+      return q.trim().slice(0, 1000);
+    }).slice(0, 8);
+  } catch (e) {
+    return [];
+  }
+}
+
+function renderHistory() {
+  historyList.textContent = '';
+  historyBlock.hidden = !recentQueries.length;
+  recentQueries.forEach(function (q) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('data-q', q);
+    button.textContent = q;
+    historyList.appendChild(button);
+  });
+}
+
+function saveHistory(q) {
+  recentQueries = recentQueries.filter(function (item) {
+    return item.toLowerCase() !== q.toLowerCase();
+  });
+  recentQueries.unshift(q);
+  recentQueries = recentQueries.slice(0, 8);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(recentQueries)); } catch (e) {}
+  renderHistory();
+}
+
+function clearHistory() {
+  recentQueries = [];
+  try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+  renderHistory();
 }
 
 function renderCategories(categories, source) {
@@ -139,11 +220,108 @@ function renderCategories(categories, source) {
   resultsEl.appendChild(grid);
 }
 
+function appendExplanationSource(container, source) {
+  source = source || {};
+  var parts = [];
+  if (source.title) parts.push(source.title);
+  if (source.section && parts.indexOf(source.section) < 0) parts.push(source.section);
+  if (source.source && parts.join(' ').indexOf(source.source) < 0) parts.push(source.source);
+  var sourceEl = document.createElement('div');
+  sourceEl.className = 'explanation-source';
+  sourceEl.textContent = parts.length ? parts.join(' — ') : 'Исходный документ';
+  container.appendChild(sourceEl);
+  if (source.url && /^https?:\/\//i.test(source.url)) {
+    var link = document.createElement('a');
+    link.href = source.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Источник ↗';
+    sourceEl.appendChild(link);
+  }
+}
+
+function renderExplanation(card, result, data) {
+  var previous = card.querySelector('.explanation');
+  if (previous && previous.parentNode) previous.parentNode.removeChild(previous);
+  var pending = card.querySelector('.explanation-status');
+  if (pending && pending.parentNode) pending.parentNode.removeChild(pending);
+  var box = document.createElement('div');
+  box.className = 'explanation';
+  var heading = document.createElement('h3');
+  heading.textContent = data.fallback ? 'Исходный фрагмент' : 'Объяснение простыми словами';
+  box.appendChild(heading);
+  appendExplanationSource(box, data.source || result);
+  var text = document.createElement('div');
+  text.className = 'explanation-text';
+  text.textContent = data.explanation || result.text || '';
+  box.appendChild(text);
+  if (data.message) {
+    var note = document.createElement('span');
+    note.className = 'explanation-note';
+    note.textContent = data.message;
+    box.appendChild(note);
+  }
+  card.appendChild(box);
+}
+
+function showExplanationFallback(card, result, message) {
+  renderExplanation(card, result, {
+    explanation: result.text || '',
+    source: result,
+    fallback: true,
+    message: message || 'ИИ временно недоступен. Показан исходный фрагмент документа.'
+  });
+}
+
+function runExplanation(result, card, button) {
+  if (button.disabled) return;
+  var previous = card.querySelector('.explanation');
+  if (previous && previous.parentNode) previous.parentNode.removeChild(previous);
+  button.disabled = true;
+  button.textContent = 'Объясняю…';
+  var pending = document.createElement('div');
+  pending.className = 'explanation-status';
+  pending.textContent = 'Запрашиваю объяснение у помощника…';
+  card.appendChild(pending);
+  var finished = false;
+  var timer = setTimeout(function () {
+    if (finished) return;
+    finish();
+    showExplanationFallback(card, result, 'Сервер отвечает слишком долго. Показан исходный фрагмент документа.');
+  }, 45000);
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    button.disabled = false;
+    button.textContent = 'Объяснить простыми словами';
+    if (pending.parentNode) pending.parentNode.removeChild(pending);
+  }
+  try {
+    google.script.run.withSuccessHandler(function (res) {
+      if (finished) return;
+      finish();
+      if (!res || !res.ok) {
+        showExplanationFallback(card, result, res && res.error ? res.error : 'Не удалось получить объяснение.');
+        return;
+      }
+      renderExplanation(card, result, res);
+    }).withFailureHandler(function (err) {
+      if (finished) return;
+      finish();
+      showExplanationFallback(card, result, err && err.message ? err.message : 'Ошибка соединения с сервером.');
+    }).portalSearchExplain(TOKEN, result);
+  } catch (err) {
+    finish();
+    showExplanationFallback(card, result, err && err.message ? err.message : 'Не удалось запустить объяснение.');
+  }
+}
+
 function renderResults(res) {
   resultsEl.textContent = '';
   if (res.categories && res.categories.length) {
     renderCategories(res.categories, res.source);
-    setStatus('Найдено категорий: ' + res.categories.length + '. Время: ' + res.durationMs + ' мс.', false);
+    setStatus('Найдено категорий: ' + res.categories.length + '. Время: ' + res.durationMs + ' мс.' + (res.followup ? ' Контекст предыдущего запроса учтён.' : ''), false);
     return;
   }
   if (!res.results || !res.results.length) {
@@ -170,6 +348,8 @@ function renderResults(res) {
       meta.appendChild(source);
     }
     card.appendChild(meta);
+    var actions = document.createElement('div');
+    actions.className = 'result-actions';
     if (result.url && /^https?:\/\//i.test(result.url)) {
       var link = document.createElement('a');
       link.className = 'document-link';
@@ -177,8 +357,17 @@ function renderResults(res) {
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.textContent = 'Открыть документ ↗';
-      card.appendChild(link);
+      actions.appendChild(link);
     }
+    var explainButton = document.createElement('button');
+    explainButton.type = 'button';
+    explainButton.className = 'explain-button';
+    explainButton.textContent = 'Объяснить простыми словами';
+    explainButton.addEventListener('click', function () {
+      runExplanation(result, card, explainButton);
+    });
+    actions.appendChild(explainButton);
+    card.appendChild(actions);
     var text = document.createElement('div');
     text.className = 'result-text';
     text.textContent = result.text || '';
@@ -191,12 +380,20 @@ function renderResults(res) {
     }
     resultsEl.appendChild(card);
   });
-  setStatus('Найдено фрагментов: ' + res.results.length + '. Время поиска: ' + res.durationMs + ' мс.', false);
+  setStatus('Найдено фрагментов: ' + res.results.length + '. Время поиска: ' + res.durationMs + ' мс.' + (res.followup ? ' Контекст предыдущего запроса учтён.' : ''), false);
 }
 
 function runSearch(value) {
   var q = String(value || '').trim();
   if (!q || busy) return;
+  var filter = sourceFilter.value || 'all';
+  var requestContext = {
+    previousQuery: lastContext.previousQuery,
+    previousSection: lastContext.previousSection,
+    previousTitle: lastContext.previousTitle,
+    filter: filter
+  };
+  saveHistory(q);
   busy = true;
   searchButton.disabled = true;
   resultsEl.textContent = '';
@@ -224,11 +421,19 @@ function runSearch(value) {
         return;
       }
       renderResults(res);
+      if (!res.followup) {
+        var top = res.results && res.results[0];
+        lastContext = {
+          previousQuery: q,
+          previousSection: top ? top.section : (res.source || ''),
+          previousTitle: top ? top.title : (res.categories ? 'Категории техники' : '')
+        };
+      }
     }).withFailureHandler(function (err) {
       if (finished) return;
       finish();
       showError(err && err.message ? err.message : 'Ошибка соединения с сервером.');
-    }).portalSearch(TOKEN, q);
+    }).portalSearch(TOKEN, q, filter, requestContext);
   } catch (err) {
     finish();
     showError(err && err.message ? err.message : 'Не удалось запустить поиск.');
@@ -239,15 +444,27 @@ form.addEventListener('submit', function (event) {
   event.preventDefault();
   runSearch(queryInput.value);
 });
+sourceFilter.addEventListener('change', function () {
+  if (queryInput.value.trim() && !busy) runSearch(queryInput.value);
+});
 document.getElementById('quick').addEventListener('click', function (event) {
   var button = event.target.closest('button[data-q]');
   if (!button) return;
   queryInput.value = button.getAttribute('data-q');
   runSearch(queryInput.value);
 });
+historyList.addEventListener('click', function (event) {
+  var button = event.target.closest('button[data-q]');
+  if (!button) return;
+  queryInput.value = button.getAttribute('data-q');
+  runSearch(queryInput.value);
+});
+document.getElementById('clearHistory').addEventListener('click', clearHistory);
 window.addEventListener('pagehide', function () {
   try { google.script.run.endPageVisit(TOKEN, PAGE_KEY); } catch (e) {}
 });
+recentQueries = readHistory();
+renderHistory();
 queryInput.focus();
 </script>
 </body>
