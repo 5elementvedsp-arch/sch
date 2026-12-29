@@ -341,7 +341,7 @@
       </div>
       <button onclick="openAIChat()" class="assistant-btn btn-brutal animate-fadeIn delay-6 rounded-2xl p-3 sm:p-3.5 flex items-center gap-3 backdrop-blur-xl w-full">
         <div class="assistant-icon w-9 h-9 sm:w-10 sm:h-10 metallic-logo rounded-xl flex items-center justify-center shrink-0"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></div>
-        <div class="text-left min-w-0"><p class="assistant-title font-medium text-[13px] sm:text-sm">Помощник онлайн</p><p class="assistant-sub text-[11px] sm:text-xs truncate">Задайте вопрос о входе в систему</p></div>
+        <div class="text-left min-w-0"><p class="assistant-title font-medium text-[13px] sm:text-sm">Помощь по входу</p><p class="assistant-sub text-[11px] sm:text-xs truncate">Вход, пароль и восстановление доступа</p></div>
         <svg class="hints-icon w-5 h-5 ml-auto shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
       </button>
     </div>
@@ -353,12 +353,12 @@
     <div class="scanlines modal-content chat-panel w-full max-w-lg rounded-2xl sm:rounded-3xl flex flex-col max-h-[85vh] sm:max-h-[80vh] overflow-hidden">
       <div class="flex items-center gap-3 p-4 sm:p-5 border-b modal-divider relative z-20">
         <div class="w-9 h-9 sm:w-10 sm:h-10 metallic-logo rounded-xl flex items-center justify-center shrink-0"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></div>
-        <div><h3 class="modal-title font-medium text-sm">Помощник</h3><div class="flex items-center gap-1.5"><div class="w-1.5 h-1.5 bg-green-400 rounded-full" style="box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);"></div><span class="text-green-500 text-xs">Онлайн</span></div></div>
+        <div><h3 class="modal-title font-medium text-sm">Помощь по порталу</h3><div class="flex items-center gap-1.5"><div class="w-1.5 h-1.5 bg-green-400 rounded-full" style="box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);"></div><span class="text-green-500 text-xs">Подсказки</span></div></div>
         <button onclick="closeAIChat()" class="modal-close ml-auto w-8 h-8 flex items-center justify-center rounded-lg transition-colors shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
       </div>
-      <div id="quickQuestions" class="px-4 sm:px-5 pt-4 pb-2 relative z-20"><p class="modal-muted text-xs mb-2">Быстрые вопросы:</p><div class="flex flex-wrap gap-2"><button onclick="sendQuickQuestion('Как войти?')" class="quick-q-btn rounded-lg px-3 py-1.5 text-xs transition-all">Как войти?</button><button onclick="sendQuickQuestion('Забыл пароль')" class="quick-q-btn rounded-lg px-3 py-1.5 text-xs transition-all">Забыл пароль</button></div></div>
+      <div id="quickQuestions" class="px-4 sm:px-5 pt-4 pb-2 relative z-20"><p class="modal-muted text-xs mb-2">Быстрые вопросы:</p><div class="flex flex-wrap gap-2"><button onclick="sendQuickQuestion('Как войти?')" class="quick-q-btn rounded-lg px-3 py-1.5 text-xs transition-all">Как войти?</button><button onclick="sendQuickQuestion('Забыл пароль')" class="quick-q-btn rounded-lg px-3 py-1.5 text-xs transition-all">Забыл пароль</button><button onclick="sendQuickQuestion('Где документы?')" class="quick-q-btn rounded-lg px-3 py-1.5 text-xs transition-all">Где документы?</button></div></div>
       <div id="messagesContainer" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4 min-h-[140px] sm:min-h-[200px] relative z-20"></div>
-      <div class="p-3 sm:p-4 border-t modal-divider relative z-20"><div class="flex items-center gap-2"><input type="text" id="messageInput" placeholder="Напишите сообщение..." onkeypress="if(event.key==='Enter')sendMessage()" class="chat-input flex-1 min-w-0 rounded-xl px-3 sm:px-4 py-2.5 text-sm transition-all" /><button onclick="sendMessage()" id="sendButton" class="w-10 h-10 shrink-0 bg-gradient-to-r from-blue-600 to-cyan-500 rounded-xl flex items-center justify-center disabled:opacity-40 transition-opacity"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button></div></div>
+      <div class="p-3 sm:p-4 border-t modal-divider relative z-20"><div class="flex items-center gap-2"><input type="text" id="messageInput" placeholder="Вопрос о входе или доступе..." onkeypress="if(event.key==='Enter')sendMessage()" class="chat-input flex-1 min-w-0 rounded-xl px-3 sm:px-4 py-2.5 text-sm transition-all" /><button onclick="sendMessage()" id="sendButton" class="w-10 h-10 shrink-0 bg-gradient-to-r from-blue-600 to-cyan-500 rounded-xl flex items-center justify-center disabled:opacity-40 transition-opacity"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button></div></div>
     </div>
   </div>
   <div id="successModal" class="hidden fixed inset-0 modal-backdrop backdrop-blur-md z-[100] flex items-center justify-center p-4"><div class="success-card relative rounded-2xl sm:rounded-3xl p-7 sm:p-10 text-center max-w-sm w-full"><div class="relative mx-auto mb-6 w-20 h-20"><div class="success-pulse"></div><div class="success-check w-full h-full rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/60"><svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path class="check-path" d="M5 13l4 4L19 7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><h2 class="text-xl sm:text-2xl font-bold mb-2">Успешный вход!</h2><p class="modal-sub text-sm mb-3">Добро пожаловать в систему</p><p id="successLogin" class="modal-email text-sm font-medium mb-6 break-all"></p><button onclick="closeSuccess()" class="modal-muted text-xs hover:opacity-80 transition-opacity">Закрыть</button></div></div>
@@ -789,7 +789,7 @@
       document.getElementById('aiChatModal').classList.remove('hidden');
       if (!chatInitialized) {
         chatInitialized = true;
-        addAIMessage('Здравствуйте! 👋 Я ваш Помощник. Помогу войти в систему или восстановить доступ. Чем могу помочь?');
+        addAIMessage('Здравствуйте! Я помогу с входом, паролем и доступом. Для поиска документов войдите в портал и откройте раздел «Поиск по документам».');
       }
     }
     function closeAIChat() {
@@ -805,7 +805,7 @@
       if (!message) return;
       addUserMessage(message);
       input.value = '';
-      setTimeout(() => addAIMessage(getAIResponse(message)), 800);
+      addAIMessage(getLoginHelpResponse(message));
     }
     function addUserMessage(text) {
       const container = document.getElementById('messagesContainer');
@@ -828,15 +828,27 @@
       div.textContent = text;
       return div.innerHTML;
     }
-    function getAIResponse(message) {
+    function getLoginHelpResponse(message) {
       const lower = message.toLowerCase();
-      if (lower.includes('пароль') || lower.includes('забыл')) return '🔑 Если вы забыли пароль — сделайте запрос на восстановление на почту alexandr.kurashevich@patio-minsk.by';
-      if (lower.includes('почт') || lower.includes('email') || lower.includes('майл')) return '📧 Для входа используйте вашу корпоративную или зарегистрированную электронную почту. Убедитесь, что адрес введён без опечаток и пробелов.';
-      if (lower.includes('ошибк') || lower.includes('не вход') || lower.includes('проблем')) return '⚠️ Если вы видите ошибку при входе, проверьте: 1) Правильность логина, 2) Правильность пароля, 3) Не включён ли Caps Lock. После 5 неудачных попыток аккаунт блокируется на 15 минут.';
-      if (lower.includes('вход') || lower.includes('войти') || lower.includes('логин')) return '🚪 Чтобы войти в систему: 1) Введите ваш логин, 2) Введите пароль, 3) Нажмите «Войти».';
-      if (lower.includes('регистрац') || lower.includes('создать') || lower.includes('доступ')) return '📝 Для получения доступа к системе отправьте запрос на почту alexandr.kurashevich@patio-minsk.by. Вам потребуется корпоративная почта и подтверждение от администратора.';
-      if (lower.includes('помощь') || lower.includes('помоги') || lower.includes('help')) return '💡 Я могу помочь вам с: входом в систему, восстановлением пароля, запросом доступа. Просто задайте вопрос!';
-      return '🤖 Я ваш Помощник! Могу помочь с входом, восстановлением пароля, запросом доступа. Попробуйте спросить: «Как войти?», «Забыл пароль».';
+      if (lower.includes('документ') || lower.includes('инструк') || lower.includes('поиск')) {
+        return 'Войдите в портал и откройте раздел «Поиск по документам». Там можно найти инструкции и получить ссылку на документ.';
+      }
+      if (lower.includes('пароль') || lower.includes('забыл')) {
+        return 'Нажмите «Забыли пароль?» под формой входа и следуйте инструкции по восстановлению доступа.';
+      }
+      if (lower.includes('доступ') || lower.includes('регистрац') || lower.includes('аккаунт')) {
+        return 'Для получения доступа используйте ссылку «Сделайте запрос на доступ» под формой входа.';
+      }
+      if (lower.includes('ошибк') || lower.includes('не вход') || lower.includes('проблем')) {
+        return 'Проверьте логин, пароль и работу Caps Lock. Если доступ временно заблокирован после неудачных попыток, попробуйте позже или обратитесь к администратору.';
+      }
+      if (lower.includes('почт') || lower.includes('email') || lower.includes('логин')) {
+        return 'Для входа используйте зарегистрированный логин без опечаток и лишних пробелов.';
+      }
+      if (lower.includes('вход') || lower.includes('войти')) {
+        return 'Введите логин и пароль, затем нажмите «Войти».';
+      }
+      return 'Я помогаю с входом, паролем и доступом. Для поиска документов войдите в портал и откройте раздел «Поиск по документам».';
     }
 
     (function initParticles() {
