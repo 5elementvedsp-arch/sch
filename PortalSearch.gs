@@ -1,8 +1,8 @@
 var PORTAL_SEARCH_MAX_RESULTS = 5;
 var PORTAL_SEARCH_TOP_CHARS = 12000;
 var PORTAL_SEARCH_OTHER_CHARS = 3000;
-var PORTAL_SEARCH_EXPLAIN_CHARS = 12000;
-var PORTAL_SEARCH_EXPLAIN_OUTPUT_CHARS = 4000;
+var PORTAL_SEARCH_EXPLAIN_CHARS = 8000;
+var PORTAL_SEARCH_EXPLAIN_OUTPUT_CHARS = 1500;
 var PORTAL_SEARCH_SYNONYMS = {
   'см': 'стиральная машина стиральные машины',
   'пмм': 'посудомоечная машина посудомоечные машины',
@@ -339,12 +339,34 @@ function portalSearchInstrKb_() {
   });
 }
 
+function portalSearchContractChunkMatches_(item, chunk) {
+  if (!item || !chunk) return false;
+  if (typeof aiV2ContractChunkExists_ === 'function') return aiV2ContractChunkExists_(item, chunk);
+  if (String(item.id || '') && String(item.id || '') === String(chunk.id || '')) return true;
+  var title = String(item.t || item.title || '');
+  var section = String(item.section || item.category || '');
+  if (title && title === String(chunk.t || chunk.title || '')) return true;
+  if (section && section === String(chunk.section || chunk.category || '')) return true;
+  var text = portalSearchText_(item);
+  var chunkText = String(chunk.text || '');
+  return !!text && text.length === chunkText.length &&
+    text.slice(0, 100) === chunkText.slice(0, 100) && text.slice(-100) === chunkText.slice(-100);
+}
+
 function portalSearchKb_() {
   var kb = typeof getAssistantKB_ === 'function' ? getAssistantKB_() : [];
-  if (typeof aiV2WithContract_ === 'function') {
+  if (!Array.isArray(kb)) kb = [];
+  var contractChunks = typeof aiV2ContractPdfChunks_ === 'function' ? aiV2ContractPdfChunks_() : [];
+  if (!Array.isArray(contractChunks)) contractChunks = [];
+  if (contractChunks.length) {
+    kb = kb.filter(function (item) {
+      return !contractChunks.some(function (chunk) {
+        return portalSearchContractChunkMatches_(item, chunk);
+      });
+    });
+    kb = kb.concat(contractChunks);
+  } else if (typeof aiV2WithContract_ === 'function') {
     kb = aiV2WithContract_(kb);
-  } else if (typeof aiV2ContractPdfChunks_ === 'function') {
-    kb = kb.concat(aiV2ContractPdfChunks_());
   }
   kb = kb.concat(portalSearchInstrKb_());
   return portalSearchUniqueKb_(kb);
@@ -475,6 +497,27 @@ function portalSearch(token, question, sourceFilter, context) {
   };
 }
 
+function portalSearchCallExplanation_(history, sysPrompt) {
+  if (typeof aiV2CallOnce_ === 'function') {
+    var models = [];
+    if (typeof ASSISTANT_MODEL !== 'undefined') models.push(ASSISTANT_MODEL);
+    if (typeof ASSISTANT_MODEL_FALLBACKS !== 'undefined') models = models.concat(ASSISTANT_MODEL_FALLBACKS || []);
+    models = models.slice(0, 2);
+    var lastResponse = null;
+    for (var i = 0; i < models.length; i++) {
+      if (!models[i]) continue;
+      var response = aiV2CallOnce_(models[i], history, sysPrompt);
+      if (response && response.text) return response;
+      lastResponse = response;
+      if (!response || response.kind !== 'not_found') return response;
+    }
+    if (lastResponse) return lastResponse;
+  }
+  if (typeof aiV2Call_ === 'function') return aiV2Call_(history, sysPrompt);
+  if (typeof callGemini_ === 'function') return callGemini_(history, sysPrompt);
+  return null;
+}
+
 function portalSearchExplain(token, result) {
   var s = validateToken_(token);
   if (!s) return { ok: false, error: 'Сессия истекла, войдите заново' };
@@ -491,9 +534,7 @@ function portalSearchExplain(token, result) {
     fallback: true,
     message: 'ИИ временно недоступен. Показан исходный фрагмент документа.'
   };
-  var caller = typeof aiV2Call_ === 'function' ? aiV2Call_ :
-    (typeof callGemini_ === 'function' ? callGemini_ : null);
-  if (!caller) return fallback;
+  if (typeof aiV2CallOnce_ !== 'function' && typeof aiV2Call_ !== 'function' && typeof callGemini_ !== 'function') return fallback;
   var sysPrompt = 'Ты — помощник по документам портала ПАТИО. Отвечай только на русском простым и ясным языком. ' +
     'Объясни содержание переданного фрагмента, сохрани важные условия, числа и исключения. ' +
     'Не добавляй факты, правила, цифры или ссылки, которых нет в фрагменте. ' +
@@ -504,7 +545,7 @@ function portalSearchExplain(token, result) {
     text: 'Объясни простыми словами следующий фрагмент документа:\n<source>\n' + text + '\n</source>'
   }];
   try {
-    var response = caller(history, sysPrompt);
+    var response = portalSearchCallExplanation_(history, sysPrompt);
     if (response && response.text) {
       var answer = String(response.text).replace(/<\/?source>/gi, '').trim();
       if (answer && !/^\s*\[NO_ANSWER\]\s*$/i.test(answer)) {

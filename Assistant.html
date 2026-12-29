@@ -147,6 +147,8 @@ var historyBlock = document.getElementById('historyBlock');
 var historyList = document.getElementById('historyList');
 var recentQueries = [];
 var lastContext = { previousQuery: '', previousSection: '', previousTitle: '' };
+var explanationBusy = false;
+var explanationRetryAfter = 0;
 
 function setStatus(text, isError) {
   statusEl.textContent = text || '';
@@ -273,8 +275,24 @@ function showExplanationFallback(card, result, message) {
   });
 }
 
+function setExplanationButtonsDisabled(disabled) {
+  if (!resultsEl.querySelectorAll) return;
+  var buttons = resultsEl.querySelectorAll('.explain-button');
+  for (var i = 0; i < buttons.length; i++) buttons[i].disabled = disabled;
+}
+
 function runExplanation(result, card, button) {
   if (button.disabled) return;
+  if (explanationBusy) {
+    setStatus('Дождитесь текущего объяснения, не открывайте второй запрос.', false);
+    return;
+  }
+  if (Date.now() < explanationRetryAfter) {
+    showExplanationFallback(card, result, 'Повторите объяснение через несколько секунд.');
+    return;
+  }
+  explanationBusy = true;
+  setExplanationButtonsDisabled(true);
   var previous = card.querySelector('.explanation');
   if (previous && previous.parentNode) previous.parentNode.removeChild(previous);
   button.disabled = true;
@@ -284,35 +302,48 @@ function runExplanation(result, card, button) {
   pending.textContent = 'Запрашиваю объяснение у помощника…';
   card.appendChild(pending);
   var finished = false;
-  var timer = setTimeout(function () {
-    if (finished) return;
-    finish();
-    showExplanationFallback(card, result, 'Сервер отвечает слишком долго. Показан исходный фрагмент документа.');
-  }, 45000);
-  function finish() {
-    if (finished) return;
-    finished = true;
-    clearTimeout(timer);
+  function resetButtons() {
+    setExplanationButtonsDisabled(false);
     button.disabled = false;
     button.textContent = 'Объяснить простыми словами';
     if (pending.parentNode) pending.parentNode.removeChild(pending);
   }
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    resetButtons();
+    explanationBusy = false;
+    explanationRetryAfter = 0;
+  }
+  var timer = setTimeout(function () {
+    if (finished) return;
+    finished = true;
+    resetButtons();
+    showExplanationFallback(card, result, 'Сервер отвечает слишком долго. Показан исходный фрагмент документа.');
+    explanationRetryAfter = Date.now() + 10000;
+    setTimeout(function () { explanationBusy = false; }, 10000);
+  }, 30000);
   try {
     google.script.run.withSuccessHandler(function (res) {
       if (finished) return;
       finish();
       if (!res || !res.ok) {
+        explanationRetryAfter = Date.now() + 10000;
         showExplanationFallback(card, result, res && res.error ? res.error : 'Не удалось получить объяснение.');
         return;
       }
+      if (res.fallback) explanationRetryAfter = Date.now() + 10000;
       renderExplanation(card, result, res);
     }).withFailureHandler(function (err) {
       if (finished) return;
       finish();
+      explanationRetryAfter = Date.now() + 10000;
       showExplanationFallback(card, result, err && err.message ? err.message : 'Ошибка соединения с сервером.');
     }).portalSearchExplain(TOKEN, result);
   } catch (err) {
     finish();
+    explanationRetryAfter = Date.now() + 10000;
     showExplanationFallback(card, result, err && err.message ? err.message : 'Не удалось запустить объяснение.');
   }
 }
