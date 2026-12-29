@@ -4,6 +4,7 @@ var PORTAL_SEARCH_OTHER_CHARS = 3000;
 
 function portalSearchNormalize_(value) {
   return String(value || '').toLowerCase().replace(/ё/g, 'е')
+    .replace(/стерелизаторы/g, 'стерилизаторы')
     .replace(/[^а-яa-z0-9\s+]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
@@ -49,6 +50,34 @@ function portalSearchText_(item) {
   return String(item.text || item.content || item.description || item.body || '');
 }
 
+function portalSearchPageNumber_(item) {
+  if (item.page) return Number(item.page) || 0;
+  var meta = String(item.t || item.title || '') + ' ' + String(item.section || item.category || '') + ' ' + String(item.source || '');
+  var match = meta.match(/стр\.\s*(\d+)/i);
+  return match ? Number(match[1]) : 0;
+}
+
+function portalSearchIsAppendix2Item_(item) {
+  var page = portalSearchPageNumber_(item);
+  if (page >= 21 && page <= 31) return true;
+  var meta = portalSearchNormalize_(String(item.t || item.title || '') + ' ' + String(item.section || item.category || ''));
+  return /приложение\s*2|appendix\s*2/.test(meta);
+}
+
+function portalSearchCategoryCellBoost_(item, tokens) {
+  if (!tokens.length || !portalSearchIsAppendix2Item_(item)) return 0;
+  var wanted = tokens.slice().sort().join(' ');
+  var lines = portalSearchText_(item).split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    var cells = lines[i].split('|');
+    for (var j = 0; j < cells.length; j++) {
+      var cellWords = portalSearchNormalize_(cells[j]).split(' ').filter(Boolean).sort().join(' ');
+      if (cellWords === wanted) return 100;
+    }
+  }
+  return 0;
+}
+
 function portalSearchScore_(item, tokens, norm) {
   var title = String(item.t || item.title || '');
   var tags = String(item.tags || item.keywords || '');
@@ -67,6 +96,10 @@ function portalSearchScore_(item, tokens, norm) {
   if (norm && hay.indexOf(norm) >= 0) score += 10;
   if (/(^|\s)то(\s|$)|техническ|обслужива|работ|перечень|список/.test(norm) &&
       /диагност|осмотр|проверк|чистк|обслужива|работ/.test(hay)) score += 10;
+  if (portalSearchIsWorkListQuery_(norm)) {
+    if (portalSearchIsAppendix2Item_(item)) score += 20;
+    score += portalSearchCategoryCellBoost_(item, tokens);
+  }
   return score;
 }
 
@@ -212,12 +245,19 @@ function portalSearch(token, question) {
     return b.score - a.score;
   });
   if (portalSearchIsWorkListQuery_(parsed.norm)) {
-    scored.sort(function (a, b) {
-      var aContract = portalSearchIsContractWorkItem_(a.item) ? 1 : 0;
-      var bContract = portalSearchIsContractWorkItem_(b.item) ? 1 : 0;
-      if (aContract !== bContract) return bContract - aContract;
-      return b.score - a.score;
+    var exactCategory = scored.filter(function (entry) {
+      return portalSearchCategoryCellBoost_(entry.item, parsed.words) > 0;
     });
+    if (exactCategory.length) {
+      scored = exactCategory.sort(function (a, b) { return b.score - a.score; });
+    } else {
+      scored.sort(function (a, b) {
+        var aContract = portalSearchIsContractWorkItem_(a.item) ? 1 : 0;
+        var bContract = portalSearchIsContractWorkItem_(b.item) ? 1 : 0;
+        if (aContract !== bContract) return bContract - aContract;
+        return b.score - a.score;
+      });
+    }
   }
 
   var results = [];
