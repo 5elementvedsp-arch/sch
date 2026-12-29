@@ -546,7 +546,7 @@ function aiV2Log_(login, shop, ok, note, question) {
   } catch (e) {}
 }
 
-function aiV2CallOnce_(model, history, sysPrompt) {
+function aiV2CallOnce_(model, history, sysPrompt, maxOutputTokens, timeoutMs) {
   var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
   if (!key) return { error: 'Ключ API не настроен', retryable: false, kind: 'no_key' };
   var started = Date.now();
@@ -555,14 +555,16 @@ function aiV2CallOnce_(model, history, sysPrompt) {
     contents: history.map(function (m) {
       return { role: m.role === 'user' ? 'user' : 'model', parts: [{ text: String(m.text || '') }] };
     }),
-    generationConfig: { temperature: 0.0, topP: 0.8, maxOutputTokens: AI_V2_MAX_OUTPUT_TOKENS }
+    generationConfig: { temperature: 0.0, topP: 0.8, maxOutputTokens: maxOutputTokens || AI_V2_MAX_OUTPUT_TOKENS }
   };
   var res;
   try {
-    res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    var options = {
       method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key },
       payload: JSON.stringify(payload), muteHttpExceptions: true
-    });
+    };
+    if (Number(timeoutMs) > 0) options.timeout = Number(timeoutMs);
+    res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', options);
   } catch (err) {
     return { error: 'Сеть недоступна', retryable: true, status: 0, kind: 'network', raw: String(err) };
   }

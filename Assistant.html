@@ -146,7 +146,7 @@ var resultsEl = document.getElementById('results');
 var historyBlock = document.getElementById('historyBlock');
 var historyList = document.getElementById('historyList');
 var recentQueries = [];
-var lastContext = { previousQuery: '', previousSection: '', previousTitle: '' };
+var lastContext = { previousQuery: '', previousSection: '', previousTitle: '', previousText: '' };
 var explanationBusy = false;
 var explanationRetryAfter = 0;
 
@@ -352,7 +352,7 @@ function renderResults(res) {
   resultsEl.textContent = '';
   if (res.categories && res.categories.length) {
     renderCategories(res.categories, res.source);
-    setStatus('Найдено категорий: ' + res.categories.length + '. Время: ' + res.durationMs + ' мс.' + (res.followup ? ' Контекст предыдущего запроса учтён.' : ''), false);
+    setStatus('Найдено категорий: ' + res.categories.length + '. Время: ' + res.durationMs + ' мс.' + (res.contextUnderstood ? ' Контекст уточнён с помощью ИИ.' : (res.followup ? ' Контекст предыдущего запроса учтён.' : '')), false);
     return;
   }
   if (!res.results || !res.results.length) {
@@ -411,7 +411,7 @@ function renderResults(res) {
     }
     resultsEl.appendChild(card);
   });
-  setStatus('Найдено фрагментов: ' + res.results.length + '. Время поиска: ' + res.durationMs + ' мс.' + (res.followup ? ' Контекст предыдущего запроса учтён.' : ''), false);
+  setStatus('Найдено фрагментов: ' + res.results.length + '. Время поиска: ' + res.durationMs + ' мс.' + (res.contextUnderstood ? ' Контекст уточнён с помощью ИИ.' : (res.followup ? ' Контекст предыдущего запроса учтён.' : '')), false);
 }
 
 function runSearch(value) {
@@ -422,6 +422,7 @@ function runSearch(value) {
     previousQuery: lastContext.previousQuery,
     previousSection: lastContext.previousSection,
     previousTitle: lastContext.previousTitle,
+    previousText: lastContext.previousText,
     filter: filter
   };
   saveHistory(q);
@@ -457,7 +458,8 @@ function runSearch(value) {
         lastContext = {
           previousQuery: q,
           previousSection: top ? top.section : (res.source || ''),
-          previousTitle: top ? top.title : (res.categories ? 'Категории техники' : '')
+          previousTitle: top ? top.title : (res.categories ? 'Категории техники' : ''),
+          previousText: top ? top.text : ''
         };
       }
     }).withFailureHandler(function (err) {
