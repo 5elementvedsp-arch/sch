@@ -39,9 +39,6 @@ body { min-height: 100vh; background: var(--bg); color: var(--text); font-family
 .logo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 800; }
 .brand b { display: block; font-size: 15px; }
 .brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
-.nav { display: flex; flex-wrap: wrap; gap: 6px; }
-.nav a { padding: 7px 10px; border-radius: 8px; color: var(--muted); font-size: 12px; text-decoration: none; }
-.nav a:hover { background: var(--primary-soft); color: var(--primary); }
 main { width: min(1060px, calc(100% - 32px)); margin: 0 auto; padding: 42px 0 60px; }
 .hero { padding: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); box-shadow: 0 12px 35px rgba(15, 23, 42, .06); }
 .eyebrow { margin-bottom: 8px; color: var(--primary); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
@@ -82,7 +79,6 @@ h1 { margin-bottom: 10px; font-size: clamp(25px, 4vw, 38px); line-height: 1.15; 
 <body>
 <header class="topbar">
   <div class="brand"><span class="logo">П</span><div><b>ПАТИО</b><small>Поиск по документам</small></div></div>
-  <nav class="nav" id="nav" aria-label="Разделы портала"></nav>
 </header>
 <main>
   <section class="hero">
@@ -106,38 +102,12 @@ h1 { margin-bottom: 10px; font-size: clamp(25px, 4vw, 38px); line-height: 1.15; 
 <script>
 var TOKEN = '<?= pageToken ?>';
 var PAGE_KEY = '<?= pageKey ?>';
-var DEPLOY_URL = '<?= deployUrl ?>';
 var busy = false;
 var form = document.getElementById('searchForm');
 var queryInput = document.getElementById('query');
 var searchButton = document.getElementById('searchButton');
 var statusEl = document.getElementById('status');
 var resultsEl = document.getElementById('results');
-
-function sectionUrl(section) {
-  if (section.url && section.url.indexOf('__page=') === 0) {
-    var base = DEPLOY_URL || window.location.href.split('?')[0];
-    var page = section.url.slice('__page='.length);
-    return base + '?page=' + encodeURIComponent(page) + '&token=' + encodeURIComponent(TOKEN);
-  }
-  return section.url || '#';
-}
-
-function loadNavigation() {
-  try {
-    google.script.run.withSuccessHandler(function (res) {
-      if (!res || !res.ok || !Array.isArray(res.sections)) return;
-      var nav = document.getElementById('nav');
-      nav.textContent = '';
-      res.sections.forEach(function (section) {
-        var link = document.createElement('a');
-        link.textContent = section.title;
-        link.href = sectionUrl(section);
-        nav.appendChild(link);
-      });
-    }).getSections(TOKEN);
-  } catch (e) {}
-}
 
 function setStatus(text, isError) {
   statusEl.textContent = text || '';
@@ -278,7 +248,6 @@ document.getElementById('quick').addEventListener('click', function (event) {
 window.addEventListener('pagehide', function () {
   try { google.script.run.endPageVisit(TOKEN, PAGE_KEY); } catch (e) {}
 });
-loadNavigation();
 queryInput.focus();
 </script>
 </body>

@@ -457,6 +457,9 @@ function doGet(e) {
       ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
 
+    if (page === 'assistant' && String(s.role).toLowerCase() !== 'admin') {
+      return _refusePage_('Раздел доступен только администраторам');
+    }
     if (!meta.active) return _refusePage_('Раздел отключён');
     if (!roleAllowed_(meta.roles, s.role)) return _refusePage_('Нет доступа к этому разделу');
 
@@ -469,7 +472,7 @@ function doGet(e) {
       tpl.pageRole = s.role || 'user';
       tpl.pageKey = page;
       tpl.deployUrl = ScriptApp.getService().getUrl() || '';
-    tpl.dashboardApiUrl = portalRedesignProperty_('DASHBOARD_API_URL');
+      tpl.dashboardApiUrl = portalRedesignProperty_('DASHBOARD_API_URL');
       return tpl.evaluate()
         .setTitle(meta.title ? (meta.title + ' — Сервис') : 'Сервис')
         .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
@@ -743,13 +746,14 @@ function getSections(token) {
 
   const cache = CacheService.getScriptCache();
   const gen = cache.get('sectionsGen') || '0';
-  const ck = 'sections:' + gen + ':' + s.role;
+  const ck = 'sections-v2:' + gen + ':' + s.role;
   const c = cache.get(ck);
   if (c) { try { return { ok: true, sections: JSON.parse(c), role: s.role }; } catch (e) {} }
 
   const sh = ensureSectionsSheet_();
   const data = sh.getDataRange().getValues();
   const out = [];
+  let assistantAdded = false;
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     const key = String(row[0] || '').trim();
@@ -757,10 +761,20 @@ function getSections(token) {
     const active = row[5] === true || String(row[5]).trim().toLowerCase() === 'true' || row[5] === 1;
     if (!active) continue;
     if (!roleAllowed_(row[6], s.role)) continue;
+    const title = String(row[1] || key);
+    const url = String(row[2] || '').trim();
+    const file = String(row[7] || '').trim();
+    const isAssistant = file === 'Assistant' || url === '__page=assistant' || /помощник|поиск по документам/i.test(title);
+    if (isAssistant) {
+      if (assistantAdded || String(s.role).toLowerCase() !== 'admin') continue;
+      assistantAdded = true;
+      out.push({ key: 'assistant', title: 'Поиск по документам', url: '__page=assistant', mode: 'iframe', order: 10 });
+      continue;
+    }
     out.push({
       key: key,
-      title: String(row[1] || key),
-      url: String(row[2] || '').trim(),
+      title: title,
+      url: url,
       mode: String(row[3] || 'iframe').trim().toLowerCase() || 'iframe',
       order: Number(row[4]) || 0
     });
