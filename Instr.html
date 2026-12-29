@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#3b82f6">
+  <title>База знаний СМ | Документы и инструкции</title>
+  <style>
+    @layer reset, base, components, utilities;
+
+    @layer reset {
+      *{margin:0;padding:0;box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      @media(prefers-reduced-motion:reduce){
+        html{scroll-behavior:auto}
+        *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
+      }
+    }
+
+    @layer base {
+      :root{
+        --primary:#3b82f6;
+        --primary-dark:#2563eb;
+        --primary-light:#dbeafe;
+        --primary-lighter:#eff6ff;
+        --secondary:#64748b;
+        --background:#f8fafc;
+        --surface:#ffffff;
+        --text:#1e293b;
+        --text-light:#64748b;
+        --border:#e2e8f0;
+        --shadow:0 1px 3px rgba(0,0,0,0.1),0 1px 2px rgba(0,0,0,0.06);
+        --shadow-md:0 4px 6px rgba(0,0,0,0.07),0 2px 4px rgba(0,0,0,0.06);
+        --shadow-lg:0 10px 15px rgba(0,0,0,0.1),0 4px 6px rgba(0,0,0,0.05);
+        --radius:8px;
+        --compact-radius:6px;
+        --sidebar-width:260px;
+        --sidebar-collapsed:56px;
+        --header-height:56px;
+        --border-width:1px;
+        --sidebar-gradient:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+        --featured-gradient:linear-gradient(135deg,var(--surface) 0%,#f0f9ff 100%);
+        --cmd-backdrop:rgba(15,23,42,0.6);
+        --reset-bg:#fee2e2;
+        --reset-color:#dc2626;
+        --reset-border:#fecaca;
+        --reset-hover-bg:#dc2626;
+        --reset-hover-color:#ffffff;
+      }
+
+      body.dark{
+        --primary:#60a5fa;
+        --primary-dark:#3b82f6;
+        --primary-light:rgba(96,165,250,0.15);
+        --primary-lighter:rgba(96,165,250,0.08);
+        --secondary:#94a3b8;
+        --background:#0f172a;
+        --surface:#1e293b;
+        --text:#f1f5f9;
+        --text-light:#94a3b8;
+        --border:#334155;
+        --shadow:0 1px 3px rgba(0,0,0,0.4),0 1px 2px rgba(0,0,0,0.3);
+        --shadow-md:0 4px 6px rgba(0,0,0,0.4),0 2px 4px rgba(0,0,0,0.3);
+        --shadow-lg:0 10px 15px rgba(0,0,0,0.5),0 4px 6px rgba(0,0,0,0.4);
+        --sidebar-gradient:linear-gradient(135deg,#1e3a8a 0%,#1e40af 100%);
+        --featured-gradient:linear-gradient(135deg,var(--surface) 0%,rgba(30,58,138,0.25) 100%);
+        --cmd-backdrop:rgba(0,0,0,0.75);
+        --reset-bg:rgba(220,38,38,0.15);
+        --reset-color:#fca5a5;
+        --reset-border:rgba(220,38,38,0.3);
+        --reset-hover-bg:#dc2626;
+        --reset-hover-color:#ffffff;
+      }
+
+      @media(prefers-contrast:more){
+        :root{
+          --border:#94a3b8;
+          --text:#0f172a;
+          --primary:#2563eb;
+        }
+      }
+
+      body{
+        background:var(--background);
+        color:var(--text);
+        font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+        line-height:1.5;
+        min-height:100vh;
+        display:flex;
+        width:100%;
+        overflow-x:hidden;
+        transition:background 0.2s, color 0.2s;
+      }
+
+      .skip-link{
+        position:absolute;
+        top:-40px;
+        left:0;
+        background:var(--primary);
+        color:white;
+        padding:6px 12px;
+        text-decoration:none;
+        z-index:100;
+        border-radius:0 0 var(--compact-radius) 0;
+        font-weight:600;
+        font-size:12px;
+      }
+      .skip-link:focus{top:0;outline:2px solid var(--primary-dark);outline-offset:2px}
+
+      :focus-visible{
+        outline:2px solid var(--primary);
+        outline-offset:2px;
+      }
+    }
+
+    @layer components {
+      .sidebar{
+        width:var(--sidebar-width);
+        background:var(--surface);
+        border-right:var(--border-width) solid var(--border);
+        height:100vh;
+        position:sticky;
+        top:0;
+        overflow-y:auto;
+        z-index:10;
+        display:flex;
+        flex-direction:column;
+        flex-shrink:0;
+        transition:width 0.2s ease, background 0.2s, border-color 0.2s;
+      }
+
+      .sidebar-header{
+        padding:12px 16px;
+        border-bottom:var(--border-width) solid var(--border);
+        display:flex;
+        align-items:center;
+        gap:10px;
+        background:var(--sidebar-gradient);
+        color:white;
+        min-height:var(--header-height);
+        transition:background 0.2s, border-color 0.2s;
+      }
+
+      .sidebar-logo{
+        font-size:1rem;
+        font-weight:700;
+        letter-spacing:-0.3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .search-box{
+        padding:12px 16px;
+        border-bottom:var(--border-width) solid var(--border);
+        position:relative;
+        transition:border-color 0.2s;
+      }
+
+      .search-input{
+        width:100%;
+        padding:8px 12px;
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--compact-radius);
+        font-size:13px;
+        background:var(--surface);
+        color:var(--text);
+        transition:all 0.2s;
+      }
+
+      .search-input:focus{
+        outline:none;
+        border-color:var(--primary);
+        box-shadow:0 0 0 3px var(--primary-light);
+      }
+
+      .search-hint{
+        position:absolute;
+        right:24px;
+        top:50%;
+        transform:translateY(-50%);
+        font-size:10px;
+        color:var(--text-light);
+        background:var(--background);
+        padding:2px 6px;
+        border:var(--border-width) solid var(--border);
+        border-radius:4px;
+        pointer-events:none;
+      }
+
+      .categories-list{padding:8px 0}
+
+      .category-item{
+        padding:10px 16px;
+        cursor:pointer;
+        transition:all 0.2s;
+        border-left:3px solid transparent;
+        font-weight:500;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        color:var(--text);
+        font-size:13px;
+      }
+
+      .category-item:hover{
+        background:var(--primary-light);
+        border-left-color:var(--primary);
+        color:var(--primary-dark);
+      }
+
+      .category-item.active{
+        background:var(--primary-light);
+        border-left-color:var(--primary);
+        color:var(--primary-dark);
+        font-weight:600;
+      }
+
+      .category-count{
+        font-size:0.7rem;
+        background:var(--background);
+        color:var(--text-light);
+        padding:2px 6px;
+        border-radius:12px;
+        font-weight:600;
+        transition:background 0.2s;
+      }
+
+      .main-content{
+        flex:1;
+        min-width:0;
+        overflow-x:hidden;
+        min-height:100vh;
+        background:var(--background);
+        display:flex;
+        flex-direction:column;
+        transition:background 0.2s;
+      }
+
+      .header{
+        background:var(--surface);
+        border-bottom:var(--border-width) solid var(--border);
+        padding:0 16px;
+        min-height:var(--header-height);
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        position:sticky;
+        top:0;
+        z-index:5;
+        box-shadow:var(--shadow);
+        flex-shrink:0;
+        gap:12px;
+        flex-wrap:wrap;
+        transition:background 0.2s, border-color 0.2s, box-shadow 0.2s;
+      }
+
+      .header-title{
+        font-size:1rem;
+        font-weight:700;
+        color:var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .header-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}
+
+      .quick-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+      .quick-action-btn{
+        padding:6px 10px;
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--compact-radius);
+        font-size:12px;
+        font-weight:500;
+        cursor:pointer;
+        transition:all 0.2s;
+        color:var(--text);
+        white-space: nowrap;
+      }
+
+      .quick-action-btn:hover{
+        background:var(--background);
+        border-color:var(--primary);
+        color:var(--primary);
+      }
+
+      .quick-action-btn.active{
+        background:var(--primary);
+        color:white;
+        border-color:var(--primary);
+      }
+
+      .reset-btn{
+        background: var(--reset-bg);
+        color: var(--reset-color);
+        border-color: var(--reset-border);
+      }
+      .reset-btn:hover{
+        background: var(--reset-hover-bg);
+        color: var(--reset-hover-color);
+        border-color: var(--reset-hover-bg);
+      }
+
+      /* ===== Кнопка темы ===== */
+      .theme-toggle{
+        width:36px;
+        height:36px;
+        padding:0;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:var(--compact-radius);
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        color:var(--text-light);
+        cursor:pointer;
+        transition:all 0.2s;
+      }
+      .theme-toggle:hover{
+        border-color:var(--primary);
+        color:var(--primary);
+        background:var(--primary-light);
+      }
+      .theme-toggle svg{width:18px;height:18px}
+      .theme-toggle .icon-sun,.theme-toggle .icon-moon{display:none}
+      body:not(.dark) .theme-toggle .icon-moon{display:block}
+      body.dark .theme-toggle .icon-sun{display:block}
+
+      .controls{
+        display:flex;
+        flex-wrap:wrap;
+        gap:12px;
+        align-items:center;
+        justify-content:space-between;
+        margin:16px;
+        padding:12px 16px;
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--radius);
+        box-shadow:var(--shadow);
+        transition:background 0.2s, border-color 0.2s, box-shadow 0.2s;
+      }
+
+      .filter-select{
+        padding:8px 12px;
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--compact-radius);
+        font-size:13px;
+        background:var(--surface);
+        color:var(--text);
+        cursor:pointer;
+        transition:all 0.2s;
+        min-width:140px;
+      }
+
+      .filter-select:focus{
+        outline:none;
+        border-color:var(--primary);
+        box-shadow:0 0 0 3px var(--primary-light);
+      }
+
+      .view-toggle{
+        display:flex;
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--compact-radius);
+        overflow:hidden;
+      }
+
+      .view-btn{
+        padding:8px 12px;
+        background:var(--surface);
+        border:none;
+        border-right:var(--border-width) solid var(--border);
+        cursor:pointer;
+        font-weight:500;
+        transition:all 0.2s;
+        color:var(--text);
+        font-size:12px;
+      }
+
+      .view-btn:last-child{border-right:none}
+
+      .view-btn:hover{background:var(--background)}
+
+      .view-btn.active{
+        background:var(--primary);
+        color:white;
+      }
+
+      .stats{
+        color:var(--text-light);
+        font-size:12px;
+        font-weight:500;
+        white-space:nowrap;
+        padding:6px 10px;
+        background:var(--background);
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--compact-radius);
+        transition:background 0.2s, border-color 0.2s;
+      }
+
+      .quick-filters{
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+        margin:0 16px 16px;
+        padding:0;
+      }
+
+      .quick-filter{
+        padding:6px 12px;
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        border-radius:20px;
+        font-size:12px;
+        font-weight:500;
+        cursor:pointer;
+        transition:all 0.2s;
+        color:var(--text);
+      }
+
+      .quick-filter:hover{
+        border-color:var(--primary);
+        color:var(--primary);
+        background:var(--primary-light);
+      }
+
+      .quick-filter.active{
+        background:var(--primary);
+        color:white;
+        border-color:var(--primary);
+      }
+
+      .documents-grid{
+        display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+        gap:16px;
+        margin:0 16px 40px;
+      }
+
+      .document-card{
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--radius);
+        padding:16px;
+        box-shadow:var(--shadow);
+        transition:all 0.25s;
+        cursor:pointer;
+        position:relative;
+        display:flex;
+        flex-direction:column;
+        height:100%;
+      }
+
+      .document-card:hover{
+        transform:translateY(-2px);
+        box-shadow:var(--shadow-lg);
+        border-color:var(--primary-light);
+      }
+
+      .document-card.featured{
+        background:var(--featured-gradient);
+        border-width:1px;
+      }
+
+      .document-header{
+        display:flex;
+        align-items:flex-start;
+        margin-bottom:10px;
+        gap:10px;
+      }
+
+      .document-icon{
+        width:24px;
+        height:24px;
+        flex-shrink:0;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+      }
+
+      .document-icon svg{
+        width:100%;
+        height:100%;
+      }
+
+      .document-card h3{
+        font-size:0.85rem;
+        font-weight:600;
+        margin:0;
+        line-height:1.4;
+        flex:1;
+        color:var(--text);
+      }
+
+      .document-card p{
+        color:var(--text-light);
+        font-size:0.8rem;
+        margin-bottom:12px;
+        display:-webkit-box;
+        -webkit-line-clamp:2;
+        -webkit-box-orient:vertical;
+        overflow:hidden;
+        flex:1;
+        line-height:1.45;
+      }
+
+      .keyword-tags{
+        display:flex;
+        flex-wrap:wrap;
+        gap:5px;
+        margin-bottom:12px;
+        padding-bottom:10px;
+        border-bottom:var(--border-width) solid var(--border);
+      }
+
+      .keyword-tag{
+        padding:3px 8px;
+        background:var(--background);
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--compact-radius);
+        font-size:0.7rem;
+        font-weight:500;
+        cursor:pointer;
+        transition:all 0.2s;
+        color:var(--text-light);
+        white-space:nowrap;
+      }
+
+      .keyword-tag:hover{
+        background:var(--primary-light);
+        color:var(--primary-dark);
+        border-color:var(--primary);
+      }
+
+      .document-meta{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-top:auto;
+        gap:10px;
+        flex-wrap:wrap;
+      }
+
+      .category-tag{
+        padding:4px 10px;
+        background:var(--primary-light);
+        color:var(--primary-dark);
+        border-radius:12px;
+        font-size:0.7rem;
+        font-weight:600;
+      }
+
+      .external-link{
+        color:var(--primary);
+        text-decoration:none;
+        font-weight:600;
+        display:flex;
+        align-items:center;
+        gap:4px;
+        font-size:0.8rem;
+        transition:all 0.2s;
+      }
+
+      .external-link:hover{
+        color:var(--primary-dark);
+      }
+
+      .favorite-btn{
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        font-size:1rem;
+        cursor:pointer;
+        padding:3px 7px;
+        line-height:1;
+        border-radius:var(--compact-radius);
+        transition:all 0.2s;
+        color:var(--text-light);
+        flex-shrink:0;
+      }
+
+      .favorite-btn:hover{
+        border-color:var(--primary);
+        color:var(--primary);
+        background:var(--primary-light);
+      }
+
+      .open-btn{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:6px;
+        width:100%;
+        margin-top:10px;
+        padding:8px 12px;
+        background:var(--primary);
+        color:white;
+        border:none;
+        border-radius:var(--compact-radius);
+        font-size:0.8rem;
+        font-weight:600;
+        cursor:pointer;
+        transition:all 0.2s;
+      }
+
+      .open-btn:hover{
+        background:var(--primary-dark);
+      }
+
+      .loading{
+        text-align:center;
+        padding:40px 20px;
+        color:var(--text-light);
+        grid-column:1/-1;
+      }
+
+      .loading-spinner{
+        width:32px;
+        height:32px;
+        border:3px solid var(--border);
+        border-top-color:var(--primary);
+        border-radius:50%;
+        animation:spin 1s linear infinite;
+        margin:0 auto 12px;
+      }
+
+      @keyframes spin{to{transform:rotate(360deg)}}
+
+      .empty-state{
+        text-align:center;
+        padding:40px 20px;
+        color:var(--text-light);
+        grid-column:1/-1;
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--radius);
+      }
+
+      .empty-state svg{
+        width:48px;
+        height:48px;
+        margin-bottom:16px;
+        stroke:var(--text-light);
+        opacity:0.5;
+      }
+
+      .empty-state h3{
+        font-size:1.1rem;
+        margin-bottom:6px;
+        color:var(--text);
+        font-weight:600;
+      }
+
+      .command-palette{
+        display:none;
+        position:fixed;
+        top:0;
+        left:0;
+        right:0;
+        bottom:0;
+        background:var(--cmd-backdrop);
+        backdrop-filter:blur(4px);
+        z-index:1000;
+        align-items:flex-start;
+        justify-content:center;
+        padding-top:80px;
+      }
+
+      .command-palette.active{display:flex}
+
+      .command-palette-content{
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--radius);
+        box-shadow:var(--shadow-lg);
+        width:90%;
+        max-width:500px;
+        max-height:450px;
+        display:flex;
+        flex-direction:column;
+        overflow:hidden;
+      }
+
+      .command-palette-input{
+        padding:16px;
+        border:none;
+        border-bottom:var(--border-width) solid var(--border);
+        font-size:15px;
+        outline:none;
+        font-weight:500;
+        background:var(--surface);
+        color:var(--text);
+      }
+
+      .command-palette-results{
+        overflow-y:auto;
+        max-height:350px;
+      }
+
+      .command-item{
+        padding:12px 16px;
+        border-bottom:var(--border-width) solid var(--border);
+        cursor:pointer;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        transition:all 0.15s;
+        font-size:13px;
+        color:var(--text);
+      }
+
+      .command-item:hover,
+      .command-item.active{
+        background:var(--primary-light);
+      }
+
+      .command-shortcut{
+        font-size:0.7rem;
+        background:var(--background);
+        padding:2px 6px;
+        border:var(--border-width) solid var(--border);
+        border-radius:4px;
+        color:var(--text-light);
+      }
+
+      .notification{
+        position:fixed;
+        bottom:20px;
+        right:20px;
+        top:auto;
+        left:auto;
+        padding:10px 16px;
+        background:var(--surface);
+        border:var(--border-width) solid var(--border);
+        border-radius:var(--radius);
+        box-shadow:var(--shadow-lg);
+        z-index:1000;
+        transform:translateX(150%);
+        transition:transform 0.3s;
+        font-weight:500;
+        font-size:12px;
+        color:var(--text);
+      }
+
+      .notification.show{transform:translateX(0)}
+
+      .list-view{
+        grid-template-columns:1fr !important;
+        gap:6px;
+      }
+
+      .list-view .document-card{
+        flex-direction:row !important;
+        align-items:center !important;
+        padding:10px 14px !important;
+        height:auto !important;
+        min-height:48px;
+      }
+
+      .list-view .document-card.featured{
+        grid-column:span 1;
+      }
+
+      .list-view .document-header{
+        margin-bottom:0 !important;
+        margin-right:auto !important;
+        flex:1 !important;
+        align-items:center !important;
+        min-width:0;
+      }
+
+      .list-view .document-icon{
+        margin-right:10px !important;
+        flex-shrink:0 !important;
+        width:20px !important;
+        height:20px !important;
+      }
+
+      .list-view .document-card h3{
+        font-size:0.85rem !important;
+        margin-right:0 !important;
+        white-space:nowrap !important;
+        overflow:hidden !important;
+        text-overflow:ellipsis !important;
+        flex:1 !important;
+        min-width:0;
+      }
+
+      .list-view .document-card p{display:none !important}
+      .list-view .keyword-tags{display:none !important}
+      .list-view .open-btn{display:none !important}
+
+      .list-view .document-meta{
+        margin-top:0 !important;
+        flex-shrink:0 !important;
+        gap:8px !important;
+        align-items:center !important;
+        flex-wrap:nowrap !important;
+      }
+
+      .list-view .favorite-btn{
+        flex-shrink:0 !important;
+        padding:2px 6px !important;
+        font-size:0.9rem !important;
+      }
+      .list-view .external-link{
+        flex-shrink:0 !important;
+        white-space:nowrap !important;
+        font-size:0.75rem !important;
+      }
+      .list-view .category-tag{
+        flex-shrink:0 !important;
+        white-space:nowrap !important;
+        font-size:0.65rem !important;
+        padding:3px 8px !important;
+      }
+
+      @media(max-width:768px){
+        .sidebar{width:var(--sidebar-collapsed)}
+        .sidebar-logo{font-size:1.2rem;text-align:center;width:100%}
+        .sidebar-header{justify-content:center}
+        .search-hint,.category-item span:first-child{display:none}
+        .category-item{justify-content:center;padding:12px 0}
+        .category-count{display:block;margin:0}
+        .search-box{padding:12px 8px}
+        .search-input{font-size:11px;padding:6px 8px}
+        .main-content{margin-left:0}
+        .documents-grid{grid-template-columns:1fr;margin:0 12px 30px;gap:12px}
+        .controls{margin:12px;padding:10px 12px;gap:10px}
+        .controls > div:last-child{width:100%;justify-content:space-between}
+        .quick-actions{width:100%;justify-content:center}
+        .header{flex-direction:column;align-items:stretch;padding:8px 12px;gap:8px}
+        .header-title{text-align:center;white-space:normal}
+        .header-actions{justify-content:center}
+        .document-card{padding:12px}
+        .document-card h3{font-size:0.8rem}
+        .quick-action-btn{padding:5px 8px;font-size:11px}
+        .stats{font-size:11px;padding:4px 8px}
+        .filter-select{font-size:12px;padding:6px 10px;min-width:120px}
+      }
+
+      @media(max-width:480px){
+        .controls{flex-direction:column;align-items:stretch}
+        .controls > div:last-child{flex-wrap:wrap;gap:8px}
+        .view-toggle{order:2}
+        .stats{order:3;text-align:center}
+        .filter-select{order:1;width:100%}
+        .document-meta{flex-direction:column;align-items:flex-start}
+        .external-link{align-self:flex-start}
+      }
+    }
+
+    @layer utilities {
+      .sr-only{
+        position:absolute;
+        width:1px;
+        height:1px;
+        padding:0;
+        margin:-1px;
+        overflow:hidden;
+        clip:rect(0,0,0,0);
+        white-space:nowrap;
+        border-width:0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Перейти к основному содержимому</a>
+
+  <aside class="sidebar" role="navigation" aria-label="Основная навигация">
+    <div class="sidebar-header">
+      <span class="sidebar-logo">📚</span>
+    </div>
+    <div class="search-box" role="search">
+      <input type="text" class="search-input" id="sidebarSearch" placeholder="Поиск..." aria-label="Поиск по базе знаний">
+      <span class="search-hint">⌘K</span>
+    </div>
+    <div class="categories-list" id="categoriesList" role="list" aria-label="Категории документов"></div>
+  </aside>
+
+  <main class="main-content" id="main-content">
+    <header class="header">
+      <div class="header-title">База знаний СМ</div>
+      <div class="header-actions">
+        <div class="quick-actions">
+          <button class="quick-action-btn" id="favoritesBtn" aria-label="Показать закладки">⭐ Закладки</button>
+          <button class="quick-action-btn" id="recentBtn" aria-label="Показать недавние">🕒 Недавние</button>
+          <button class="quick-action-btn" id="linksBtn" aria-label="Режим ссылок">🔗 Ссылки</button>
+          <button class="quick-action-btn theme-toggle" id="themeToggle" aria-label="Переключить тему" title="Переключить тему">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="search-box" style="flex:1;margin:0;position:relative;min-width:200px" role="search">
+        <input type="text" class="search-input" id="searchInput" placeholder="Поиск по документам..." aria-label="Поиск по документам">
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <select class="filter-select" id="categoryFilter" aria-label="Фильтр по категориям">
+          <option value="">Все категории</option>
+        </select>
+        <div class="view-toggle" role="group" aria-label="Переключение вида">
+          <button class="view-btn active" id="gridView" aria-pressed="true">Сетка</button>
+          <button class="view-btn" id="listView" aria-pressed="false">Список</button>
+        </div>
+
+        <button class="quick-action-btn reset-btn" id="resetBtn" style="display:none" aria-label="Сбросить фильтры">❌ Сбросить</button>
+
+        <div class="stats" aria-live="polite" aria-atomic="true">
+          <span id="docCount">0 документов</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-filters" id="quickFilters" role="group" aria-label="Быстрые фильтры"></div>
+
+    <div class="documents-grid" id="documentsGrid" role="region" aria-label="Список документов" aria-busy="true">
+      <div class="loading" role="status" aria-live="polite">
+        <div class="loading-spinner"></div>
+        <p>Загрузка документов...</p>
+      </div>
+    </div>
+  </main>
+
+  <div class="command-palette" id="commandPalette" role="dialog" aria-modal="true" aria-label="Командная палитра" aria-hidden="true">
+    <div class="command-palette-content">
+      <input type="text" class="command-palette-input" id="commandInput" placeholder="Введите команду или поиск..." aria-label="Поиск команд">
+      <div class="command-palette-results" id="commandResults" role="listbox"></div>
+    </div>
+  </div>
+
+  <script>
+    // === ТЕМА ===
+    const KB_THEME_KEY = 'kb_theme';
+    function getInitialTheme() {
+      try {
+        const saved = localStorage.getItem(KB_THEME_KEY);
+        if (saved === 'light' || saved === 'dark') return saved;
+      } catch (e) {}
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    function applyTheme(theme) {
+      document.body.classList.toggle('dark', theme === 'dark');
+      try { localStorage.setItem(KB_THEME_KEY, theme); } catch (e) {}
+    }
+    function toggleTheme() {
+      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+      applyTheme(next);
+      try { window.parent.postMessage({ type: 'kb:theme', theme: next }, '*'); } catch (e) {}
+    }
+    applyTheme(getInitialTheme());
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+    // Слушаем тему от портала
+    window.addEventListener('message', function(e) {
+      try {
+        if (e.data && e.data.type === 'portal:theme') {
+          applyTheme(e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      } catch (err) {}
+    });
+
+    // === SVG ICONS ===
+    const icons = {
+      clipboard: '<svg viewBox="0 0 24 24" fill="none"><rect x="7" y="2" width="10" height="4" rx="1" fill="#3b82f6"/><path d="M6 6h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/><path d="M9 13h6M9 17h6" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/></svg>',
+      refresh: '<svg viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 11-2.64-6.36" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/><path d="M21 3v6h-6" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="#3b82f6"/></svg>',
+      wrench: '<svg viewBox="0 0 24 24" fill="none"><path d="M14.7 6.3a4 4 0 00-5.66 0l-.7.7a4 4 0 000 5.66l6.6 6.6a4 4 0 005.66-5.66l-6.6-6.6z" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/><circle cx="15" cy="9" r="2" fill="#3b82f6"/></svg>',
+      truck: '<svg viewBox="0 0 24 24" fill="none"><rect x="1" y="3" width="13" height="11" rx="1" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/><path d="M14 8h5l4 4v2h-9V8z" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/><circle cx="5.5" cy="17.5" r="2.5" fill="#3b82f6"/><circle cx="18.5" cy="17.5" r="2.5" fill="#3b82f6"/></svg>',
+      star: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+      document: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 2h8l6 6v14a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/><path d="M14 2v6h6" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/><path d="M8 13h8M8 17h8" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/></svg>',
+      default: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 2h8l6 6v14a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/><path d="M14 2v6h6" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/></svg>'
+    };
+
+    // === DOCUMENTS DATA ===
+    const docs=[
+    {c:"Качество и брак",t:"Форма заявления для проведения экспертизы (Приложение 1)",d:"Заявление на проведение экспертизы товаров (результатов выполненных работ, оказанных услуг)",s:"",k:"экспертиза,заявление,форма,Приложение 1,проверка качества",l:"https://cloud.patio-minsk.by/index.php/f/4153922",i:"clipboard",featured:true},
+    {c:"Качество и брак",t:"Акт по результатам проверки качества ПАТИО",d:"Стандартный бланк акта проверки качества товара",s:"",k:"акт проверки качества,механическое воздействие,отказ в гарантии,экспертиза,ЗЗПП",l:"https://cloud.patio-minsk.by/index.php/s/ZtebErW5EN9Dsf3",i:"clipboard",featured:true},
+    {c:"Качество и брак",t:"Заказ Гарантийных талонов Атлант, Гефест",d:"Заказ ГТ",s:"",k:"ГТ,заказ,Атлант,Гефест,талон,гарантийный",l:"https://cloud.patio-minsk.by/index.php/f/3352458",i:"clipboard"},
+    {c:"Качество и брак",t:"Образцы Актов НРП (н/ремонтопригодности)",d:"Акты НРП",s:"",k:"акт,нрп,не ремонтопригодный",l:"https://cloud.patio-minsk.by/index.php/f/226053",i:"clipboard"},
+    {c:"Качество и брак",t:"Посуда, порядок действия при обращении",d:"Инструкция по оформлению гарантийного запроса на посуду",s:"",k:"брак посуды,гарантийный запрос,фото дефекта",l:"https://cloud.patio-minsk.by/index.php/f/716287",i:"clipboard"},
+    {c:"Качество и брак",t:"Посуда определение брака СЭБ (Tefal, WMF)",d:"определение брака",s:"",k:"брак посуды, СЭБ",l:"https://cloud.patio-minsk.by/index.php/f/4407044",i:"clipboard"},
+    {c:"Качество и брак",t:"Заполнение серии товара",d:"Как правильно заполнять серийные номера и данные в 1С",s:"",k:"серия номенклатуры,1С,серийный номер",l:"https://cloud.patio-minsk.by/index.php/s/WRBX7NQcbNwqX2M",i:"clipboard"},
+    {c:"Качество и брак",t:"Повторная отправка в ремонт",d:"Инструкция по повторной отправке в ремонт",s:"",k:"повторная отправка в СЦ,сервис,ремонт",l:"https://cloud.patio-minsk.by/index.php/s/nNoqSMyqP9tkoP8",i:"clipboard"},
+    {c:"Качество и брак",t:"Действия АКТ НРП Белорусский поставщик",d:"Оформление актов для белорусских поставщиков",s:"",k:"белорусский поставщик,акт НРП,расчеты",l:"https://cloud.patio-minsk.by/index.php/s/9Q5dsLDR66ndRZp",i:"clipboard"},
+    {c:"Возвраты",t:"Инструкция Маркировка, диф. учет",d:"Инструкция по возвратам маркированных товаров (с 01.10.2025)",s:"",k:"маркировка СИ,дифференцированный учет,возврат марки",l:"https://cloud.patio-minsk.by/index.php/f/2736473",i:"refresh"},
+    {c:"Возвраты",t:"Возврат нового товара",d:"Процедура возврата нового товара",s:"",k:"возврат нового,возврат от покупателя",l:"https://cloud.patio-minsk.by/index.php/s/WnPM6NRFMGjJXco",i:"refresh"},
+    {c:"Возвраты",t:"Возврат сервисного товара и подменного фонда",d:"Инструкция по возврату сервисного товара",s:"",k:"возврат сервисного товара,подменный фонд",l:"https://cloud.patio-minsk.by/index.php/s/mZH8d8eAYnLpmgT",i:"refresh"},
+    {c:"Возвраты",t:"Логистика - Сервисный товар (забор и доставка)",d:"Процесс логистики сервисного товара",s:"",k:"логистика,сервисный товар,подменный фонд",l:"https://cloud.patio-minsk.by/index.php/s/p6Jo8njAqtAZd2j",i:"refresh"},
+    {c:"Возвраты",t:"Выдача и возврат подменного фонда без участия транспорта",d:"Процедура работы с подменным фондом",s:"",k:"Подменный фонд,выдача,возврат,СМ",l:"https://cloud.patio-minsk.by/index.php/s/tjawYc32cWNd7Lm",i:"refresh"},
+    {c:"Возвраты",t:"Создание возврата из магазина",d:"Инструкция по оформлению возврата",s:"",k:"возврат из магазина,склад брака,ТТН",l:"https://cloud.patio-minsk.by/index.php/s/AFXaSiGWgeMbAfp",i:"refresh"},
+    {c:"Возвраты",t:"Оформление Возврат денег на карту",d:"Процедура возврата денежных средств",s:"",k:"возврат денежных средств,оплата картой",l:"https://cloud.patio-minsk.by/index.php/s/z2FcWikANpttEX2",i:"refresh"},
+    {c:"Возвраты",t:"Изменения в процессе создания документа Возврат от покупателя",d:"Новые правила оформления возвратов",s:"",k:"возврат от покупателя,бонусная карта",l:"https://cloud.patio-minsk.by/index.php/s/sEcs2JQeA7TJeoJ",i:"refresh"},
+    {c:"Сервис",t:"Выдача ПФ товар без приема. Вид операции: Местный сервис",d:"Инструкция по выдаче подменного фонда",s:"",k:"СУЗ,задача,местный сервис,ПФ",l:"https://cloud.patio-minsk.by/index.php/s/C4p85jGAi5BjpZ6",i:"wrench"},
+    {c:"Сервис",t:"Инструкция: Процесс приёма отходов бытовой техники",d:"Правила приема отходов техники",s:"",k:"приём отходов БТ,ВШГ,бонусы",l:"https://cloud.patio-minsk.by/index.php/s/LtN99E6f4bcjSym",i:"wrench"},
+    {c:"Сервис",t:"Определение модели и серийного номера бытовой техники",d:"Где найти серийный номер техники",s:"",k:"серийный номер,модель техники,шильдик",l:"https://cloud.patio-minsk.by/index.php/s/NMNxBHwPMiGp545",i:"wrench"},
+    {c:"Сервис",t:"Запрос на ГЛ Beko, Indesit, Whirlpool, Hotpoint-Ariston",d:"Процедура запроса гарантийного листа",s:"",k:"гарантийный ремонт,заявка,Beko",l:"https://cloud.patio-minsk.by/index.php/s/z6bKNmRXDmGexc6",i:"wrench"},
+    {c:"Сервис",t:"Порядок действий при обращении покупателей по бренду Атлант",d:"Документы по работе с поставщиком Атлант",s:"",k:"Атлант,сервисный центр,акт",l:"https://cloud.patio-minsk.by/index.php/f/1197292",i:"wrench"},
+    {c:"Сервис",t:"Инструкция Атлант",d:"Онлайн-заявка на гарантийный ремонт Атлант",s:"",k:"Онлайн-заявка,сервисный центр Атлант",l:"https://cloud.patio-minsk.by/index.php/f/1197292",i:"wrench"},
+    {c:"Сервис",t:"Согласование замены товара, возврата стоимости",d:"согласование",s:"",k:"стоимости",l:"https://cloud.patio-minsk.by/index.php/f/3908253",i:"wrench"},
+    {c:"Сервис",t:"Кейсы претензии Сервис",d:"Примеры решения претензий",s:"",k:"претензии,сервис,качество работ",l:"https://cloud.patio-minsk.by/index.php/s/ryq3mff7RkezKoq",i:"wrench"},
+    {c:"Сервис",t:"«Установка»",d:"Установка, 911, монтаж/демонтаж, возврат услуги",s:"",k:"установка,возврат услуги,перенавес",l:"https://cloud.patio-minsk.by/index.php/f/224039",i:"wrench"},
+    {c:"Логистика",t:"Инструкция по документу Заявка магазина на доставку",d:"Как оформить заявку на доставку",s:"",k:"Заявка магазина на доставку,доставка на дом",l:"https://cloud.patio-minsk.by/index.php/s/xNGfrrNKRS9Der4",i:"truck"},
+    {c:"Логистика",t:"Инструкция: Рабочее место розницы по оформлению доставки",d:"Процесс оформления доставки в магазине",s:"",k:"Рабочее место оформления доставки",l:"https://cloud.patio-minsk.by/index.php/s/DiniNp2pB4DHrgj",i:"truck"},
+    {c:"Логистика",t:"Процесс ввода адреса; оформление доставки",d:"Правила ввода адреса доставки",s:"",k:"Форма ввода адреса,адресный классификатор",l:"https://cloud.patio-minsk.by/index.php/s/2JJbgL6kxyK5y77",i:"truck"},
+    {c:"Логистика",t:"Инструкция по работе с Формой ввода адреса",d:"Как заполнять форму адреса",s:"",k:"Форма ввода адреса,подбор адреса",l:"https://cloud.patio-minsk.by/index.php/s/oAp2kEKAPBoqPHW",i:"truck"},
+    {c:"Логистика",t:"Упаковка товара",d:"Требования к упаковке товара",s:"",k:"Упаковка товара,транспортировка",l:"https://cloud.patio-minsk.by/index.php/s/tPHnDbdwsm8Ymfm",i:"truck"},
+    {c:"Программы",t:"Выдача купона на скидку на условии договора Защита+",d:"Как работать с купонами Защита+",s:"",k:"Защита+,купон на скидку",l:"https://cloud.patio-minsk.by/index.php/s/8Es3nEA8o3XjHsa",i:"star"},
+    {c:"Программы",t:"Лояльность",d:"Программа лояльности для клиентов",s:"",k:"Лояльность,Защита+,согласование",l:"https://cloud.patio-minsk.by/index.php/s/HPLJP24mNZYbt2o",i:"star"},
+    {c:"Программы",t:"Защита до 100р",d:"Условия программы защиты покупки",s:"",k:"защита+,купон на скидку,утилизация",l:"https://cloud.patio-minsk.by/index.php/s/5fJsae3qwfYtKLB",i:"star"},
+    {c:"Программы",t:"Сценарий Компенсация (ЛИЗИНГ) (магазин)",d:"Процедура компенсации по лизингу",s:"",k:"компенсация,лизинг,магазин",l:"https://cloud.patio-minsk.by/index.php/s/ea3i8FB9B5WjTTP",i:"star"},
+    {c:"Документооборот",t:"Расторжение кредитных сделок",d:"Инструкция по созданию задач на расторжение кредитных сделок",s:"",k:"1С Торговля,расторжение кредитной сделки",l:"https://cloud.patio-minsk.by/index.php/f/3483741",i:"document"}
+    ];
+
+    // === STORAGE ===
+    const storage={
+      get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},
+      set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+    };
+
+    // === DOM ELEMENTS ===
+    const grid=document.getElementById('documentsGrid');
+    const catFilter=document.getElementById('categoryFilter');
+    const searchInp=document.getElementById('searchInput');
+    const sideSearch=document.getElementById('sidebarSearch');
+    const qFilters=document.getElementById('quickFilters');
+    const dCount=document.getElementById('docCount');
+    const catList=document.getElementById('categoriesList');
+    const favBtn=document.getElementById('favoritesBtn');
+    const recBtn=document.getElementById('recentBtn');
+    const lnkBtn=document.getElementById('linksBtn');
+    const resetBtn=document.getElementById('resetBtn');
+    const commandPalette=document.getElementById('commandPalette');
+    const commandInput=document.getElementById('commandInput');
+    const commandResults=document.getElementById('commandResults');
+
+    let curView='grid',curCat='',curFilter=null,isLinksOnly=false;
+    let favorites=storage.get('fav',[]);
+    let history=storage.get('hist',[]);
+
+    // === UTILITIES ===
+    const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+    const plural=(n,t)=>t[(n%100>4&&n%100<20)?2:[2,0,1,1,1,2][(n%10<5)?n%10:5]];
+    const notify=m=>{
+      const n=document.createElement('div');
+      n.className='notification';
+      n.setAttribute('role','alert');
+      n.textContent=m;
+      document.body.appendChild(n);
+      setTimeout(()=>n.classList.add('show'),10);
+      setTimeout(()=>{n.classList.remove('show');setTimeout(()=>n.remove(),300)},2500);
+    };
+
+    // === COMMAND PALETTE ===
+    const commands=[
+      {id:'show-favorites',label:'Показать закладки',shortcut:'⌘F',action:()=>{toggleMode('fav',favBtn);closeCommandPalette()}},
+      {id:'show-recent',label:'Показать недавние',shortcut:'⌘R',action:()=>{toggleMode('rec',recBtn);closeCommandPalette()}},
+      {id:'grid-view',label:'Вид: Сетка',shortcut:'⌘G',action:()=>{setView('grid');closeCommandPalette()}},
+      {id:'list-view',label:'Вид: Список',shortcut:'⌘L',action:()=>{setView('list');closeCommandPalette()}},
+      {id:'clear-filters',label:'Сбросить фильтры',shortcut:'Esc',action:()=>{resetFilters();closeCommandPalette()}},
+      {id:'toggle-theme',label:'Переключить тему',shortcut:'⌘T',action:()=>{toggleTheme();closeCommandPalette()}}
+    ];
+
+    function openCommandPalette(){
+      commandPalette.classList.add('active');
+      commandPalette.setAttribute('aria-hidden','false');
+      commandInput.value='';
+      commandInput.focus();
+      renderCommands(commands);
+    }
+
+    function closeCommandPalette(){
+      commandPalette.classList.remove('active');
+      commandPalette.setAttribute('aria-hidden','true');
+      searchInp.focus();
+    }
+
+    function renderCommands(items){
+      if(!items.length){
+        commandResults.innerHTML='<div class="command-item" style="justify-content:center;color:var(--text-light)">Ничего не найдено</div>';
+        return;
+      }
+      commandResults.innerHTML=items.map((cmd,idx)=>`
+        <div class="command-item ${idx===0?'active':''}" role="option" data-id="${cmd.id}" tabindex="0">
+          <span>${cmd.label}</span>
+          <span class="command-shortcut">${cmd.shortcut}</span>
+        </div>
+      `).join('');
+    }
+
+    function filterCommands(query){
+      const q=query.toLowerCase();
+      return commands.filter(c=>c.label.toLowerCase().includes(q));
+    }
+
+    // === RENDER ===
+    function render(items){
+      grid.innerHTML='';
+      grid.setAttribute('aria-busy','false');
+
+      if(!items.length){
+        grid.innerHTML=`
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+              <path d="M11 8v6M8 11h6"/>
+            </svg>
+            <h3>Документы не найдены</h3>
+            <p>Попробуйте изменить параметры поиска</p>
+          </div>`;
+        dCount.textContent='0 документов';
+        return;
+      }
+
+      items.forEach((d,idx)=>{
+        const card=document.createElement('article');
+        card.className='document-card'+(d.featured?' featured':'');
+        card.dataset.title=d.t;
+        card.setAttribute('tabindex','0');
+        card.setAttribute('role','article');
+        card.setAttribute('aria-label',d.t);
+
+        const iconSvg=icons[d.i]||icons.default;
+        const isFav=favorites.includes(d.t);
+        const keywords=d.k.split(',').slice(0,3);
+
+        if(isLinksOnly){
+          card.innerHTML=`
+            <a href="${d.l}" target="_blank" rel="noopener"
+               style="display:block;width:100%;font-weight:600;color:var(--text);text-decoration:none;font-size:13px"
+               aria-label="Открыть ${d.t} в новой вкладке">
+              ${d.t} ↗
+            </a>`;
+        }else{
+          card.innerHTML=`
+            <div class="document-header">
+              <div class="document-icon" aria-hidden="true">${iconSvg}</div>
+              <h3>${d.t}</h3>
+              <button class="favorite-btn" data-action="fav" data-title="${d.t.replace(/"/g,'&quot;')}"
+                      aria-label="${isFav?'Удалить из':'Добавить в'} закладки">
+                ${isFav?'★':'☆'}
+              </button>
+            </div>
+            <p>${d.d}</p>
+            ${keywords.length?`
+            <div class="keyword-tags" role="group" aria-label="Ключевые слова">
+              ${keywords.map(k=>`<span class="keyword-tag" data-keyword="${k.trim()}" tabindex="0" role="button">${k.trim()}</span>`).join('')}
+            </div>`:''}
+            <div class="document-meta">
+              <span class="category-tag">${d.c}</span>
+              <a href="${d.l}" target="_blank" rel="noopener" class="external-link"
+                 data-action="link" data-title="${d.t.replace(/"/g,'&quot;')}"
+                 aria-label="Открыть ${d.t}">
+                Открыть ↗
+              </a>
+            </div>
+            <button class="open-btn" data-action="open" data-url="${d.l}">
+              <span>Открыть документ</span>
+              <span>→</span>
+            </button>`;
+        }
+        grid.appendChild(card);
+      });
+      updateStats(items.length);
+    }
+
+    // === FILTER ===
+    function getFiltered(){
+      let f=docs;
+      if(curFilter==='fav')f=f.filter(d=>favorites.includes(d.t));
+      else if(curFilter==='rec'){
+        f=f.filter(d=>history.includes(d.t));
+        f.sort((a,b)=>history.indexOf(a.t)-history.indexOf(b.t));
+      }
+
+      const cat=catFilter.value,term=searchInp.value.trim().toLowerCase();
+      return f.filter(d=>{
+        const mc=!cat||d.c===cat;
+        const ms=!term||d.t.toLowerCase().includes(term)||d.d.toLowerCase().includes(term)||
+                   d.s?.toLowerCase().includes(term)||d.k?.toLowerCase().includes(term);
+        return mc&&ms;
+      });
+    }
+
+    const filterDocs=()=>{
+      render(getFiltered());
+      updateUI();
+      updateResetButton();
+    };
+    const debouncedFilter=debounce(filterDocs,200);
+
+    // === INIT ===
+    function init(){
+      const cats=[...new Set(docs.map(d=>d.c))];
+      cats.forEach(c=>{
+        const n=docs.filter(d=>d.c===c).length;
+        const item=document.createElement('div');
+        item.className='category-item';
+        item.setAttribute('role','listitem');
+        item.innerHTML=`<span>${c}</span><span class="category-count">${n}</span>`;
+        item.onclick=()=>{catFilter.value=c;curCat=c;filterDocs()};
+        item.onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();item.click()}};
+        item.tabIndex=0;
+        catList.appendChild(item);
+
+        const opt=document.createElement('option');
+        opt.value=c;opt.textContent=c;
+        catFilter.appendChild(opt);
+
+        const btn=document.createElement('button');
+        btn.className='quick-filter';
+        btn.textContent=c;
+        btn.onclick=()=>{catFilter.value=c;curCat=c;filterDocs()};
+        qFilters.appendChild(btn);
+      });
+
+      catFilter.addEventListener('change',filterDocs);
+      searchInp.addEventListener('input',debouncedFilter);
+      sideSearch.addEventListener('input',(e)=>{searchInp.value=e.target.value;debouncedFilter()});
+
+      document.getElementById('gridView').onclick=()=>setView('grid');
+      document.getElementById('listView').onclick=()=>setView('list');
+
+      grid.addEventListener('click',e=>{
+        const card=e.target.closest('.document-card');
+        if(!card)return;
+        const title=card.dataset.title;
+        const doc=docs.find(d=>d.t===title);
+
+        if(e.target.dataset.action==='fav'){
+          e.stopPropagation();
+          toggleFav(title);
+        }else if(e.target.dataset.action==='link'){
+          addToHist(title);
+        }else if(e.target.dataset.action==='open'){
+          e.stopPropagation();
+          if(doc){window.open(doc.l,'_blank','noopener');addToHist(title)}
+        }else if(e.target.classList.contains('keyword-tag')){
+          e.stopPropagation();
+          searchInp.value=e.target.dataset.keyword;
+          filterDocs();
+        }else if(!isLinksOnly&&doc){
+          window.open(doc.l,'_blank','noopener');
+          addToHist(title);
+        }
+      });
+
+      grid.addEventListener('keydown',e=>{
+        if(e.target.classList.contains('document-card')&&(e.key==='Enter'||e.key===' ')){
+          e.preventDefault();
+          const title=e.target.dataset.title;
+          const doc=docs.find(d=>d.t===title);
+          if(doc){window.open(doc.l,'_blank','noopener');addToHist(title)}
+        }
+      });
+
+      document.addEventListener('keydown',e=>{
+        if(e.target.tagName==='INPUT'){
+          if(e.key==='Escape'){
+            if(commandPalette.classList.contains('active')){
+              closeCommandPalette();
+            }else{
+              e.target.value='';
+              filterDocs();
+              e.target.blur();
+            }
+          }
+          return;
+        }
+
+        if((e.ctrlKey||e.metaKey)&&e.key==='k'){
+          e.preventDefault();
+          openCommandPalette();
+        }else if((e.ctrlKey||e.metaKey)&&e.key==='f'){
+          e.preventDefault();
+          toggleMode('fav',favBtn);
+        }else if((e.ctrlKey||e.metaKey)&&e.key==='g'){
+          e.preventDefault();
+          setView('grid');
+        }else if((e.ctrlKey||e.metaKey)&&e.key==='l'){
+          e.preventDefault();
+          setView('list');
+        }else if((e.ctrlKey||e.metaKey)&&e.key==='t'){
+          e.preventDefault();
+          toggleTheme();
+        }
+      });
+
+      commandInput.addEventListener('input',debounce(e=>{
+        const filtered=filterCommands(e.target.value);
+        renderCommands(filtered);
+      },150));
+
+      commandResults.addEventListener('click',e=>{
+        const item=e.target.closest('.command-item');
+        if(item){
+          const cmd=commands.find(c=>c.id===item.dataset.id);
+          if(cmd)cmd.action();
+        }
+      });
+
+      commandResults.addEventListener('keydown',e=>{
+        const items=[...commandResults.querySelectorAll('.command-item')];
+        const current=commandResults.querySelector('.command-item.active');
+        let idx=items.indexOf(current);
+
+        if(e.key==='ArrowDown'){
+          e.preventDefault();
+          if(idx<items.length-1){items[idx+1].classList.add('active');items[idx].classList.remove('active');items[idx+1].focus()}
+        }else if(e.key==='ArrowUp'){
+          e.preventDefault();
+          if(idx>0){items[idx-1].classList.add('active');items[idx].classList.remove('active');items[idx-1].focus()}
+        }else if(e.key==='Enter'&&current){
+          const cmd=commands.find(c=>c.id===current.dataset.id);
+          if(cmd)cmd.action();
+        }
+      });
+
+      favBtn.onclick=()=>toggleMode('fav',favBtn);
+      recBtn.onclick=()=>toggleMode('rec',recBtn);
+      lnkBtn.onclick=()=>{
+        isLinksOnly=!isLinksOnly;
+        lnkBtn.classList.toggle('active',isLinksOnly);
+        lnkBtn.setAttribute('aria-pressed',isLinksOnly);
+        filterDocs();
+        notify(isLinksOnly?'Режим "Только ссылки"':'Обычный режим');
+      };
+
+      resetBtn.onclick=resetFilters;
+
+      commandPalette.addEventListener('click',e=>{
+        if(e.target===commandPalette)closeCommandPalette();
+      });
+
+      setTimeout(filterDocs,300);
+    }
+
+    function updateResetButton(){
+      const isSearch = searchInp.value.trim().length > 0;
+      const isCategory = catFilter.value !== '';
+      const isMode = curFilter !== null;
+
+      if(isSearch || isCategory || isMode){
+        resetBtn.style.display = 'inline-flex';
+      }else{
+        resetBtn.style.display = 'none';
+      }
+    }
+
+    function resetFilters(){
+      catFilter.value='';
+      searchInp.value='';
+      sideSearch.value='';
+      curCat='';
+      curFilter=null;
+      isLinksOnly=false;
+      favBtn.classList.remove('active');
+      recBtn.classList.remove('active');
+      lnkBtn.classList.remove('active');
+      favBtn.setAttribute('aria-pressed','false');
+      recBtn.setAttribute('aria-pressed','false');
+      lnkBtn.setAttribute('aria-pressed','false');
+      filterDocs();
+      notify('Фильтры сброшены');
+    }
+
+    function setView(v){
+      curView=v;
+      grid.className='documents-grid '+(v==='list'?'list-view':'');
+      document.getElementById('gridView').classList.toggle('active',v==='grid');
+      document.getElementById('listView').classList.toggle('active',v==='list');
+      document.getElementById('gridView').setAttribute('aria-pressed',v==='grid');
+      document.getElementById('listView').setAttribute('aria-pressed',v==='list');
+      render(getFiltered());
+    }
+
+    function toggleMode(mode,btn){
+      if(curFilter===mode){
+        curFilter=null;
+        btn.classList.remove('active');
+        btn.setAttribute('aria-pressed','false');
+        notify('Фильтр отключен');
+      }else{
+        curFilter=mode;
+        favBtn.classList.remove('active');
+        recBtn.classList.remove('active');
+        lnkBtn.classList.remove('active');
+        favBtn.setAttribute('aria-pressed','false');
+        recBtn.setAttribute('aria-pressed','false');
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed','true');
+        notify(mode==='fav'?'Закладки':'Недавние');
+      }
+      filterDocs();
+    }
+
+    function toggleFav(t){
+      const i=favorites.indexOf(t);
+      if(i>-1){favorites.splice(i,1);notify('Удалено из закладок')}
+      else{favorites.push(t);notify('Добавлено в закладки')}
+      storage.set('fav',favorites);
+      if(curFilter==='fav')filterDocs();
+      else render(getFiltered());
+    }
+
+    function addToHist(t){
+      history=history.filter(x=>x!==t);
+      history.unshift(t);
+      history=history.slice(0,10);
+      storage.set('hist',history);
+    }
+
+    function updateStats(n){
+      dCount.textContent=`${n} ${plural(n,['документ','документа','документов'])}`;
+    }
+
+    function updateUI(){
+      document.querySelectorAll('.category-item').forEach(el=>{
+        const catName=el.querySelector('span').textContent;
+        el.classList.toggle('active',catName===curCat);
+      });
+      document.querySelectorAll('.quick-filter').forEach(el=>{
+        el.classList.toggle('active',el.textContent===catFilter.value);
+      });
+    }
+
+    init();
+  </script>
+  <script>
+(function () {
+  var T = '<?= pageToken ?>', P = '<?= pageKey ?>';
+  window.addEventListener('pagehide', function () {
+    try { google.script.run.endPageVisit(T, P); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

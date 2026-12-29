@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Поиск по документам | Портал ПАТИО</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --text: #172033;
+  --muted: #64748b;
+  --border: #dbe4ef;
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --primary-soft: #eef2ff;
+  --danger: #b42318;
+  --danger-bg: #fff1f2;
+  --radius: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --primary: #818cf8;
+    --primary-dark: #a5b4fc;
+    --primary-soft: #312e81;
+    --danger: #fda4af;
+    --danger-bg: #4c0519;
+  }
+}
+body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 24px; padding: 14px 28px; background: var(--panel); border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.logo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 800; }
+.brand b { display: block; font-size: 15px; }
+.brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.nav a { padding: 7px 10px; border-radius: 8px; color: var(--muted); font-size: 12px; text-decoration: none; }
+.nav a:hover { background: var(--primary-soft); color: var(--primary); }
+main { width: min(1060px, calc(100% - 32px)); margin: 0 auto; padding: 42px 0 60px; }
+.hero { padding: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); box-shadow: 0 12px 35px rgba(15, 23, 42, .06); }
+.eyebrow { margin-bottom: 8px; color: var(--primary); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+h1 { margin-bottom: 10px; font-size: clamp(25px, 4vw, 38px); line-height: 1.15; }
+.hero > p:not(.eyebrow) { max-width: 720px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+#searchForm { display: flex; gap: 10px; margin-top: 24px; }
+#query { flex: 1; min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 11px; outline: none; background: var(--bg); color: var(--text); font: inherit; font-size: 15px; }
+#query:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+#searchButton { padding: 0 22px; border: 0; border-radius: 11px; background: var(--primary); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+#searchButton:hover { background: var(--primary-dark); }
+#searchButton:disabled { cursor: wait; opacity: .6; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.quick button { padding: 7px 11px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.quick button:hover { border-color: var(--primary); color: var(--primary); }
+#status { min-height: 28px; margin: 22px 2px 12px; color: var(--muted); font-size: 13px; }
+#status.error { padding: 12px 14px; border-radius: 10px; background: var(--danger-bg); color: var(--danger); }
+#results { display: grid; gap: 16px; }
+.result { padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.result h2 { margin-bottom: 8px; font-size: 18px; line-height: 1.35; }
+.meta { margin-bottom: 16px; color: var(--primary); font-size: 12px; line-height: 1.5; }
+.source { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.result-text { max-height: 520px; overflow: auto; color: var(--text); font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+.truncated { display: block; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.category { padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 13px; }
+.empty { padding: 24px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); text-align: center; }
+@media (max-width: 760px) {
+  .topbar { align-items: flex-start; flex-direction: column; gap: 10px; padding: 12px 16px; }
+  main { padding-top: 24px; }
+  .hero { padding: 20px; }
+  #searchForm { flex-direction: column; }
+  #searchButton { min-height: 46px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">П</span><div><b>ПАТИО</b><small>Поиск по документам</small></div></div>
+  <nav class="nav" id="nav" aria-label="Разделы портала"></nav>
+</header>
+<main>
+  <section class="hero">
+    <p class="eyebrow">База знаний портала</p>
+    <h1>Найдите нужный документ</h1>
+    <p>Введите вопрос или название категории. Показываем точные фрагменты документов и источник, без генерации ответа моделью.</p>
+    <form id="searchForm">
+      <input id="query" type="search" autocomplete="off" placeholder="Например: перечень работ по ТО на пылесосы" aria-label="Поисковый запрос">
+      <button id="searchButton" type="submit">Найти</button>
+    </form>
+    <div class="quick" id="quick">
+      <button type="button" data-q="перечень работ по ТО на пылесосы">Пылесосы</button>
+      <button type="button" data-q="перечень работ по ТО на газонокосилки">Газонокосилки</button>
+      <button type="button" data-q="на какие категории ты знаешь перечень работ по ТО?">Все категории ТО</button>
+      <button type="button" data-q="где найти инструкцию по оформлению доставки?">Инструкция по доставке</button>
+    </div>
+  </section>
+  <div id="status" role="status" aria-live="polite"></div>
+  <section id="results" aria-label="Результаты поиска"></section>
+</main>
+<script>
+var TOKEN = '<?= pageToken ?>';
+var PAGE_KEY = '<?= pageKey ?>';
+var DEPLOY_URL = '<?= deployUrl ?>';
+var busy = false;
+var form = document.getElementById('searchForm');
+var queryInput = document.getElementById('query');
+var searchButton = document.getElementById('searchButton');
+var statusEl = document.getElementById('status');
+var resultsEl = document.getElementById('results');
+
+function sectionUrl(section) {
+  if (section.url && section.url.indexOf('__page=') === 0) {
+    var base = DEPLOY_URL || window.location.href.split('?')[0];
+    var page = section.url.slice('__page='.length);
+    return base + '?page=' + encodeURIComponent(page) + '&token=' + encodeURIComponent(TOKEN);
+  }
+  return section.url || '#';
+}
+
+function loadNavigation() {
+  try {
+    google.script.run.withSuccessHandler(function (res) {
+      if (!res || !res.ok || !Array.isArray(res.sections)) return;
+      var nav = document.getElementById('nav');
+      nav.textContent = '';
+      res.sections.forEach(function (section) {
+        var link = document.createElement('a');
+        link.textContent = section.title;
+        link.href = sectionUrl(section);
+        nav.appendChild(link);
+      });
+    }).getSections(TOKEN);
+  } catch (e) {}
+}
+
+function setStatus(text, isError) {
+  statusEl.textContent = text || '';
+  statusEl.className = isError ? 'error' : '';
+}
+
+function showError(message) {
+  setStatus(message || 'Не удалось выполнить поиск. Попробуйте ещё раз.', true);
+}
+
+function renderCategories(categories, source) {
+  var title = document.createElement('h2');
+  title.textContent = 'Категории техники в Приложении 2';
+  resultsEl.appendChild(title);
+  if (source) {
+    var sourceEl = document.createElement('p');
+    sourceEl.className = 'meta';
+    sourceEl.textContent = source;
+    resultsEl.appendChild(sourceEl);
+  }
+  var grid = document.createElement('div');
+  grid.className = 'categories';
+  categories.forEach(function (category) {
+    var item = document.createElement('div');
+    item.className = 'category';
+    item.textContent = category;
+    grid.appendChild(item);
+  });
+  resultsEl.appendChild(grid);
+}
+
+function renderResults(res) {
+  resultsEl.textContent = '';
+  if (res.categories && res.categories.length) {
+    renderCategories(res.categories, res.source);
+    setStatus('Найдено категорий: ' + res.categories.length + '. Время: ' + res.durationMs + ' мс.', false);
+    return;
+  }
+  if (!res.results || !res.results.length) {
+    var empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = res.message || 'Ничего не найдено.';
+    resultsEl.appendChild(empty);
+    setStatus('', false);
+    return;
+  }
+  res.results.forEach(function (result) {
+    var card = document.createElement('article');
+    card.className = 'result';
+    var heading = document.createElement('h2');
+    heading.textContent = result.title || 'Документ без названия';
+    card.appendChild(heading);
+    var meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = result.section || 'Раздел не указан';
+    if (result.source) {
+      var source = document.createElement('span');
+      source.className = 'source';
+      source.textContent = result.source;
+      meta.appendChild(source);
+    }
+    card.appendChild(meta);
+    var text = document.createElement('div');
+    text.className = 'result-text';
+    text.textContent = result.text || '';
+    card.appendChild(text);
+    if (result.truncated) {
+      var note = document.createElement('span');
+      note.className = 'truncated';
+      note.textContent = 'Показан фрагмент документа. Откройте исходный документ для полного текста.';
+      card.appendChild(note);
+    }
+    resultsEl.appendChild(card);
+  });
+  setStatus('Найдено фрагментов: ' + res.results.length + '. Время поиска: ' + res.durationMs + ' мс.', false);
+}
+
+function runSearch(value) {
+  var q = String(value || '').trim();
+  if (!q || busy) return;
+  busy = true;
+  searchButton.disabled = true;
+  resultsEl.textContent = '';
+  setStatus('Ищу в документах…', false);
+  var finished = false;
+  var timer = setTimeout(function () {
+    if (finished) return;
+    finished = true;
+    busy = false;
+    searchButton.disabled = false;
+    showError('Поиск занял слишком много времени. Попробуйте ещё раз.');
+  }, 30000);
+  function finish() {
+    finished = true;
+    clearTimeout(timer);
+    busy = false;
+    searchButton.disabled = false;
+  }
+  try {
+    google.script.run.withSuccessHandler(function (res) {
+      if (finished) return;
+      finish();
+      if (!res || !res.ok) {
+        showError(res && res.error ? res.error : 'Не удалось выполнить поиск.');
+        return;
+      }
+      renderResults(res);
+    }).withFailureHandler(function (err) {
+      if (finished) return;
+      finish();
+      showError(err && err.message ? err.message : 'Ошибка соединения с сервером.');
+    }).portalSearch(TOKEN, q);
+  } catch (err) {
+    finish();
+    showError(err && err.message ? err.message : 'Не удалось запустить поиск.');
+  }
+}
+
+form.addEventListener('submit', function (event) {
+  event.preventDefault();
+  runSearch(queryInput.value);
+});
+document.getElementById('quick').addEventListener('click', function (event) {
+  var button = event.target.closest('button[data-q]');
+  if (!button) return;
+  queryInput.value = button.getAttribute('data-q');
+  runSearch(queryInput.value);
+});
+window.addEventListener('pagehide', function () {
+  try { google.script.run.endPageVisit(TOKEN, PAGE_KEY); } catch (e) {}
+});
+loadNavigation();
+queryInput.focus();
+</script>
+</body>
+</html>
