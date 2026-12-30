@@ -281,7 +281,9 @@
     #newYear2027Overlay.visible { display: flex !important; }
     #newYear2027Fx { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; opacity: 1; transition: opacity .3s ease; }
     .new-year-dialog { z-index: 2; transition: opacity .35s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
-    #newYear2027Overlay.assembling .new-year-dialog { opacity: 0; transform: scale(.92); pointer-events: none; }
+    #newYear2027Overlay.assembling .new-year-dialog { opacity: 1; transform: scale(.92); pointer-events: none; background: transparent; border-color: transparent; box-shadow: none; }
+    #newYear2027Overlay.assembling .new-year-dialog iframe { opacity: 0; }
+    #newYear2027Overlay.assembling .new-year-close { pointer-events: auto; }
     #newYear2027Overlay.assembled .new-year-dialog { opacity: 1; transform: scale(1); pointer-events: auto; }
     #newYear2027Overlay.assembled #newYear2027Fx { opacity: 0; }
     body.no-anim #newYear2027Fx { display: none !important; }
@@ -1525,6 +1527,7 @@
     let newYear2027AssemblyToken = 0;
     const NEW_YEAR_2027_ASSEMBLY_MS = 4000;
     const NEW_YEAR_2027_HOLD_MS = 1200;
+    const NEW_YEAR_2027_VISIBLE_MS = 15000;
 
     function newYear2027AnimationsDisabled() {
       if (typeof animationsEnabled !== 'undefined' && !animationsEnabled) return true;
@@ -1553,7 +1556,7 @@
       const closeButton = overlay.querySelector('.new-year-close');
       if (closeButton) closeButton.focus();
       if (newYear2027Timer !== null) clearTimeout(newYear2027Timer);
-      newYear2027Timer = setTimeout(closeNewYear2027, 5000);
+      newYear2027Timer = setTimeout(closeNewYear2027, NEW_YEAR_2027_VISIBLE_MS);
     }
 
     function startNewYear2027Assembly() {
