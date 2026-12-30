@@ -104,6 +104,10 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
     .preview-banner.danger { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
     .preview-maintenance { background: #fffbeb; color: #92400e; border: 1px solid #f59e0b; }
     .preview-portal-placeholder { padding: 28px 12px; text-align: center; color: #667085; background: #fff; border: 1px dashed #d0d5dd; border-radius: 8px; }
+    #reportsPanel .filter-row label { font-size: 12px; color: #667085; }
+    #reportsPanel input[type="date"] { padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 13px; }
+    #reportsPanel h3 { margin: 18px 0 8px; font-size: 14px; color: #344054; }
+    #shopsWithoutLogins ul { margin: 0; padding-left: 22px; background: #fff; border-radius: 8px; padding: 12px 12px 12px 34px; }
 @media (max-width: 820px) { .stats-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -117,6 +121,7 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
   <button onclick="showTab('logs')">Журналы</button>
   <button onclick="showTab('activity')">👣 Активность</button>
   <button onclick="showTab('content')">⚙️ Контент</button>
+  <button onclick="showTab('reports')">📈 Отчёты по магазинам</button>
 </div>
 <div id="usersPanel" class="panel active">
   <h2><span>Список пользователей</span><button class="btn btn-primary" onclick="openAddModal()">+ Добавить пользователя</button></h2>
@@ -156,6 +161,22 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
     <label style="font-size:12px;color:#475467;white-space:nowrap;"><input type="checkbox" id="hideGlance" onchange="renderActivity()"> скрыть мелькания &lt;10 сек</label>
   </div>
   <div id="activityList"><div class="empty">Загрузка...</div></div>
+</div>
+
+<div id="reportsPanel" class="panel">
+  <h2><span>Отчёты по магазинам</span><button class="btn" onclick="loadShopReport()">↻ Обновить</button></h2>
+  <div class="filter-row">
+    <label for="reportStart">С</label><input id="reportStart" type="date">
+    <label for="reportEnd">по</label><input id="reportEnd" type="date">
+    <button class="btn btn-primary" onclick="loadShopReport()">Сформировать</button>
+  </div>
+  <p class="hint">Если даты не указаны, отчёт формируется за прошедший календарный день по часовому поясу таблицы.</p>
+  <div id="reportTotals" class="stats"></div>
+  <h3>Входы по магазинам</h3>
+  <div id="shopReportList"><div class="empty">Нажмите «Сформировать», чтобы загрузить отчёт.</div></div>
+  <h3>Магазины без успешных входов за период</h3>
+  <div id="shopsWithoutLogins"><div class="empty">—</div></div>
+  <p id="reportLegacyNote" class="hint" style="display:none">Для части истории используются последние записи пользователей из старого журнала.</p>
 </div>
 
 <div id="contentPanel" class="panel">
@@ -270,7 +291,7 @@ function loadStats() {
 }
 
 function showTab(name) {
-  var idx = { users: 0, sessions: 1, analytics: 2, logs: 3, activity: 4, content: 5 }[name];
+  var idx = { users: 0, sessions: 1, analytics: 2, logs: 3, activity: 4, content: 5, reports: 6 }[name];
   document.querySelectorAll('.tabs button').forEach(function(b, i) { b.classList.toggle('active', i === idx); });
   document.getElementById('usersPanel').classList.toggle('active', name === 'users');
   document.getElementById('sessionsPanel').classList.toggle('active', name === 'sessions');
@@ -278,12 +299,14 @@ function showTab(name) {
   document.getElementById('logsPanel').classList.toggle('active', name === 'logs');
   document.getElementById('activityPanel').classList.toggle('active', name === 'activity');
   document.getElementById('contentPanel').classList.toggle('active', name === 'content');
+  document.getElementById('reportsPanel').classList.toggle('active', name === 'reports');
   if (name === 'users') { loadUsers(); loadStats(); }
   if (name === 'sessions') { loadSessions(); startSessionsRefresh(); loadStats(); }
   if (name === 'analytics') { loadAnalytics(); loadStats(); }
   if (name === 'logs') { loadFailLogs(); loadStats(); }
   if (name === 'activity') loadActivity();
   if (name === 'content') loadContent();
+  if (name === 'reports') loadShopReport();
   if (name !== 'sessions') stopSessionsRefresh();
 }
 
@@ -373,6 +396,46 @@ function openContentPreview() {
 
 function closeContentPreview() {
   document.getElementById('contentPreviewModal').classList.add('hidden');
+}
+
+function loadShopReport() {
+  const start = document.getElementById('reportStart').value;
+  const end = document.getElementById('reportEnd').value;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.ok) {
+        document.getElementById('shopReportList').innerHTML = '<div class="empty">Ошибка: ' + escHtml(res && res.error ? res.error : 'Неизвестная ошибка') + '</div>';
+        return;
+      }
+      if (res.period) {
+        document.getElementById('reportStart').value = res.period.start;
+        document.getElementById('reportEnd').value = res.period.end;
+      }
+      const totals = res.totals || { success: 0, fail: 0 };
+      document.getElementById('reportTotals').innerHTML =
+        '<div class="stat-card"><div class="stat-label">Успешных входов</div><div class="stat-value">' + totals.success + '</div></div>' +
+        '<div class="stat-card danger"><div class="stat-label">Неудачных попыток</div><div class="stat-value">' + totals.fail + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Магазинов в отчёте</div><div class="stat-value">' + (res.shops || []).length + '</div></div>';
+      const shops = res.shops || [];
+      if (!shops.length) {
+        document.getElementById('shopReportList').innerHTML = '<div class="empty">Нет данных для выбранного периода.</div>';
+      } else {
+        let html = '<table><tr><th>Магазин</th><th>Успешных входов</th><th>Неудачных попыток</th><th>Статус</th></tr>';
+        shops.forEach(function(row) {
+          html += '<tr><td>' + escHtml(row.shop) + '</td><td style="text-align:center;font-weight:600;">' + row.success + '</td><td style="text-align:center;">' + row.fail + '</td><td>' + (row.success ? 'Были входы' : 'Без успешных входов') + '</td></tr>';
+        });
+        document.getElementById('shopReportList').innerHTML = html + '</table>';
+      }
+      const without = res.withoutLogins || [];
+      document.getElementById('shopsWithoutLogins').innerHTML = without.length ?
+        '<ul>' + without.map(function(shop) { return '<li>' + escHtml(shop) + '</li>'; }).join('') + '</ul>' :
+        '<div class="empty">Все известные магазины имеют успешные входы за период.</div>';
+      document.getElementById('reportLegacyNote').style.display = res.legacy ? 'block' : 'none';
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('shopReportList').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>';
+    })
+    .getShopReport(ADMIN_TOKEN, start, end);
 }
 
 function notifyContentChanged() {

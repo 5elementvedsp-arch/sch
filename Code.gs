@@ -1836,6 +1836,112 @@ function digestInPeriod_(value, period) {
   return isFinite(time) && time >= period.start.getTime() && time < period.end.getTime();
 }
 
+function reportDateKeyValid_(key) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  const parts = key.split('-').map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return date.getUTCFullYear() === parts[0] && date.getUTCMonth() === parts[1] - 1 && date.getUTCDate() === parts[2];
+}
+
+function reportShiftDateKey_(key, days) {
+  const parts = key.split('-').map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+  return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0') + '-' + String(date.getUTCDate()).padStart(2, '0');
+}
+
+function getShopReport(token, startDate, endDate) {
+  const admin = requireAdmin_(token);
+  if (!admin) return { ok: false, error: 'Нет доступа' };
+  const ss = SpreadsheetApp.getActive();
+  const timeZone = ss.getSpreadsheetTimeZone() || 'UTC';
+  let startKey = String(startDate || '').trim();
+  let endKey = String(endDate || '').trim();
+  if (!startKey && !endKey) {
+    const todayKey = Utilities.formatDate(new Date(), timeZone, 'yyyy-MM-dd');
+    startKey = reportShiftDateKey_(todayKey, -1);
+    endKey = startKey;
+  } else if (!startKey || !endKey) {
+    return { ok: false, error: 'Укажите обе даты периода' };
+  }
+  if (!reportDateKeyValid_(startKey) || !reportDateKeyValid_(endKey)) return { ok: false, error: 'Некорректная дата периода' };
+  if (startKey > endKey) return { ok: false, error: 'Дата начала не может быть позже даты окончания' };
+  const period = {
+    start: digestZonedMidnight_(startKey, timeZone),
+    end: digestZonedMidnight_(reportShiftDateKey_(endKey, 1), timeZone)
+  };
+
+  const stats = Object.create(null);
+  const loginToShop = Object.create(null);
+  function ensureShop(value) {
+    const shop = String(value || '').trim() || 'Магазин не указан';
+    if (!stats[shop]) stats[shop] = { shop: shop, success: 0, fail: 0 };
+    return stats[shop];
+  }
+  function shopForLogin(login, explicitShop) {
+    const explicit = String(explicitShop || '').trim();
+    if (explicit) return explicit;
+    return loginToShop[String(login || '').trim().toLowerCase()] || 'Магазин не указан';
+  }
+
+  const usersSh = ss.getSheetByName(USERS_SHEET);
+  const usersData = usersSh && usersSh.getLastRow() > 0 ? usersSh.getDataRange().getValues() : [];
+  const headers = usersData.length ? usersData[0].map(h => String(h || '').trim().toLowerCase()) : [];
+  const colLogin = findColLike_(headers, ['login', 'логин'], -1);
+  const colShop = findColLike_(headers, ['магазин', 'подразделение', 'shop', 'store'], -1);
+  if (usersData.length && colShop >= 0) {
+    for (let i = 1; i < usersData.length; i++) {
+      const shop = String(usersData[i][colShop] || '').trim();
+      ensureShop(shop);
+      if (colLogin >= 0 && shop) loginToShop[String(usersData[i][colLogin] || '').trim().toLowerCase()] = shop;
+    }
+  }
+
+  let failCount = 0;
+  const attSh = ss.getSheetByName('login_attempts');
+  if (attSh) {
+    const data = attSh.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (!digestInPeriod_(data[i][0], period)) continue;
+      if (String(data[i][2] || 'fail').toLowerCase() !== 'fail') continue;
+      ensureShop(shopForLogin(data[i][1], data[i][6])).fail++;
+      failCount++;
+    }
+  }
+
+  const successRows = [];
+  const successSh = ss.getSheetByName(LOGIN_SUCCESS_SHEET);
+  if (successSh && successSh.getLastRow() > 1) {
+    const data = successSh.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (digestInPeriod_(data[i][0], period)) successRows.push({ login: data[i][1], shop: data[i][2] });
+    }
+  }
+  let usedLegacy = false;
+  if (!successRows.length) {
+    const logSh = ss.getSheetByName('logins');
+    if (logSh) {
+      const data = logSh.getDataRange().getValues();
+      for (let i = 1; i < data.length; i++) {
+        if (!digestInPeriod_(data[i][1], period)) continue;
+        successRows.push({ login: data[i][0], shop: data[i][6] });
+      }
+      usedLegacy = successRows.length > 0;
+    }
+  }
+  successRows.forEach(row => ensureShop(shopForLogin(row.login, row.shop)).success++);
+
+  const shops = Object.keys(stats).map(key => stats[key]).sort((a, b) => a.shop < b.shop ? -1 : a.shop > b.shop ? 1 : 0);
+  const withoutLogins = shops.filter(row => row.success === 0).map(row => row.shop);
+  return {
+    ok: true,
+    period: { start: startKey, end: endKey, timeZone: timeZone },
+    shops: shops,
+    withoutLogins: withoutLogins,
+    legacy: usedLegacy,
+    totals: { success: successRows.length, fail: failCount }
+  };
+}
+
 function sendDailyDigest_() {
   try {
     const ss = SpreadsheetApp.getActive();
