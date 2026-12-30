@@ -1104,7 +1104,7 @@
       }
       cancelNewYear2027Assembly();
       const token = newYear2027AssemblyToken;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const width = window.innerWidth;
       const height = window.innerHeight;
       canvas.width = Math.round(width * dpr);
@@ -1132,10 +1132,10 @@
         '0': [[0.22, 0.02], [0.78, 0.02], [0.92, 0.18], [0.92, 0.82], [0.78, 0.98], [0.22, 0.98], [0.08, 0.82], [0.08, 0.18], [0.22, 0.02]],
         '7': [[0.08, 0.02], [0.92, 0.02], [0.35, 0.98]]
       };
-      const strokes = [];
       const particles = [];
+      const colorGroups = [[], [], [], []];
 
-      function addParticle(targetX, targetY, stroke) {
+      function addParticle(targetX, targetY, digitIndex, delayBase) {
         const particle = {
           sx: Math.random() * width,
           sy: Math.random() * height,
@@ -1143,23 +1143,25 @@
           ty: targetY,
           x: 0,
           y: 0,
-          delay: Math.random() * 0.35,
-          size: 0.8 + Math.random() * 1.5,
-          phase: Math.random() * Math.PI * 2
+          delay: delayBase + Math.random() * 0.12,
+          size: 0.8 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          bendX: (Math.random() - 0.5) * 120,
+          bendY: (Math.random() - 0.5) * 120
         };
-        stroke.push(particle);
         particles.push(particle);
+        colorGroups[digitIndex].push(particle);
       }
 
       function addDigit(digit, digitIndex) {
         const path = digitPaths[digit];
         const x = startX + digitIndex * (w + gap);
-        const stroke = [];
+        const delayBase = digitIndex * 0.12;
         path.forEach((point, pointIndex) => {
           const targetX = x + point[0] * w;
           const targetY = top + point[1] * h;
           if (pointIndex === 0) {
-            addParticle(targetX, targetY, stroke);
+            addParticle(targetX, targetY, digitIndex, delayBase);
             return;
           }
           const previous = path[pointIndex - 1];
@@ -1168,44 +1170,21 @@
           const dx = targetX - previousX;
           const dy = targetY - previousY;
           const distance = Math.sqrt(dx * dx + dy * dy);
-          const count = Math.max(2, Math.ceil(distance / 14));
+          const count = Math.max(2, Math.ceil(distance / 7));
           for (let i = 1; i <= count; i++) {
             const t = i / count;
-            addParticle(previousX + dx * t, previousY + dy * t, stroke);
+            addParticle(previousX + dx * t, previousY + dy * t, digitIndex, delayBase);
           }
         });
-        strokes.push(stroke);
       }
 
       '2027'.split('').forEach((digit, digitIndex) => addDigit(digit, digitIndex));
 
+      const darkColors = ['#67e8f9', '#7dd3fc', '#a5b4fc', '#f0abfc'];
+      const lightColors = ['#0369a1', '#0284c7', '#6d28d9', '#be185d'];
+
       function ease(value) {
         return value < 0.5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2;
-      }
-
-      function traceStroke(stroke) {
-        ctx.beginPath();
-        ctx.moveTo(stroke[0].x, stroke[0].y);
-        for (let i = 1; i < stroke.length - 1; i++) {
-          const current = stroke[i];
-          const next = stroke[i + 1];
-          ctx.quadraticCurveTo(current.x, current.y, (current.x + next.x) / 2, (current.y + next.y) / 2);
-        }
-        const last = stroke[stroke.length - 1];
-        ctx.lineTo(last.x, last.y);
-      }
-
-      function paintStrokes(gradient, lineWidth, alpha, blur, shadowColor) {
-        ctx.strokeStyle = gradient;
-        ctx.lineWidth = lineWidth;
-        ctx.globalAlpha = alpha;
-        ctx.shadowColor = shadowColor;
-        ctx.shadowBlur = blur;
-        strokes.forEach(stroke => {
-          if (stroke.length < 2) return;
-          traceStroke(stroke);
-          ctx.stroke();
-        });
       }
 
       let startedAt = null;
@@ -1225,33 +1204,24 @@
         particles.forEach(p => {
           const local = Math.max(0, Math.min(1, (progress - p.delay) / (1 - p.delay)));
           const e = ease(local);
-          p.x = p.sx + (p.tx - p.sx) * e + Math.sin(progress * Math.PI * 4 + p.phase) * 26 * (1 - e);
-          p.y = p.sy + (p.ty - p.sy) * e + Math.cos(progress * Math.PI * 4 + p.phase) * 26 * (1 - e);
-        });
-        const gradient = ctx.createLinearGradient(startX, top, startX + w * 4 + gap * 3, top + h);
-        if (light) {
-          gradient.addColorStop(0, '#0369a1');
-          gradient.addColorStop(0.5, '#6d28d9');
-          gradient.addColorStop(1, '#be185d');
-        } else {
-          gradient.addColorStop(0, '#67e8f9');
-          gradient.addColorStop(0.5, '#a5b4fc');
-          gradient.addColorStop(1, '#f0abfc');
-        }
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        paintStrokes(gradient, 10 + eased * 8, 0.04 + eased * 0.12, 24, light ? 'rgba(109, 40, 217, 0.35)' : 'rgba(129, 140, 248, 0.75)');
-        paintStrokes(gradient, 1.2 + eased * 1.4, 0.08 + eased * 0.82, 10 + eased * 8, light ? 'rgba(109, 40, 217, 0.35)' : 'rgba(165, 180, 252, 0.8)');
-        ctx.globalAlpha = 0.25 + eased * 0.75;
-        ctx.shadowColor = light ? 'rgba(109, 40, 217, 0.45)' : 'rgba(165, 180, 252, 0.9)';
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = gradient;
-        particles.forEach(p => {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
+          const inv = 1 - e;
+          const controlX = (p.sx + p.tx) / 2 + p.bendX;
+          const controlY = (p.sy + p.ty) / 2 + p.bendY;
+          p.x = inv * inv * p.sx + 2 * inv * e * controlX + e * e * p.tx + Math.sin(progress * Math.PI * 4 + p.phase) * 12 * (1 - e);
+          p.y = inv * inv * p.sy + 2 * inv * e * controlY + e * e * p.ty + Math.cos(progress * Math.PI * 4 + p.phase) * 12 * (1 - e);
         });
         ctx.shadowBlur = 0;
+        ctx.globalAlpha = 0.2 + eased * 0.8;
+        const colors = light ? lightColors : darkColors;
+        colors.forEach((color, index) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          colorGroups[index].forEach(p => {
+            ctx.moveTo(p.x + p.size, p.y);
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          });
+          ctx.fill();
+        });
         ctx.globalAlpha = 1;
         if (progress < 1) {
           newYear2027AssemblyRAF = requestAnimationFrame(draw);
@@ -1267,7 +1237,7 @@
       newYear2027AssemblyRAF = requestAnimationFrame(draw);
     }
 
-    function closeNewYear2027() {
+    function closeNewYear2027(restartBackground) {
       cancelNewYear2027Assembly();
       if (newYear2027Timer !== null) {
         clearTimeout(newYear2027Timer);
@@ -1290,13 +1260,17 @@
         const ctx = fx.getContext('2d');
         if (ctx) ctx.clearRect(0, 0, fx.width, fx.height);
       }
+      if (restartBackground !== false && typeof particlesController !== 'undefined' && particlesController && typeof animationsEnabled !== 'undefined' && animationsEnabled) {
+        particlesController.start();
+      }
     }
     function showNewYear2027(authToken, baseUrl) {
       const overlay = document.getElementById('newYear2027Overlay');
       const frame = document.getElementById('newYear2027Frame');
       if (!overlay || !frame || !authToken || !baseUrl) return;
       if (typeof token !== 'undefined' && token !== authToken) return;
-      closeNewYear2027();
+      closeNewYear2027(false);
+      if (typeof particlesController !== 'undefined' && particlesController) particlesController.stop();
       frame.src = baseUrl + '?page=2027&token=' + encodeURIComponent(authToken);
       overlay.classList.remove('hidden', 'assembled');
       overlay.classList.add('visible', 'assembling');
