@@ -1,82 +1,471 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Демо новогоднего режима 2027</title>
-<style>
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 20% 0%, #312e81, transparent 45%), linear-gradient(145deg, #050814, #0f172a); color: #f8fafc; font-family: Arial, sans-serif; }
-.demo-card { width: min(720px, 100%); padding: clamp(22px, 5vw, 42px); border: 1px solid rgba(34, 211, 238, .35); border-radius: 24px; background: rgba(15, 23, 42, .88); box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
-.eyebrow { margin: 0 0 10px; color: #67e8f9; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-h1 { margin: 0 0 14px; font-size: clamp(28px, 5vw, 46px); line-height: 1.05; }
-.description { margin: 0 0 22px; color: #cbd5e1; line-height: 1.6; }
-.marquee { overflow: hidden; margin: 0 0 22px; padding: 10px 12px; border: 1px solid rgba(34, 211, 238, .25); border-radius: 12px; background: rgba(34, 211, 238, .08); color: #a5f3fc; }
-.marquee-track { display: inline-block; min-width: max-content; padding-left: 100%; white-space: nowrap; font-size: 13px; animation: demo-marquee 18s linear infinite; }
-@keyframes demo-marquee { to { transform: translateX(-100%); } }
-.demo-button, .demo-close { border: 0; border-radius: 10px; padding: 12px 18px; font: 700 14px Arial, sans-serif; cursor: pointer; }
-.demo-button { background: #22d3ee; color: #082f49; }
-.demo-button:hover { background: #67e8f9; }
-.demo-close { position: absolute; top: 12px; right: 12px; z-index: 2; background: rgba(5, 8, 20, .85); color: #fff; border: 1px solid rgba(255, 255, 255, .35); }
-.demo-note { margin: 16px 0 0; color: #94a3b8; font-size: 12px; line-height: 1.5; }
-.overlay { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 6, 23, .86); backdrop-filter: blur(8px); }
-.overlay.visible { display: flex; }
-.dialog { position: relative; display: flex; flex-direction: column; width: min(1000px, 96vw); height: min(760px, 90vh); overflow: hidden; border: 1px solid rgba(34, 211, 238, .5); border-radius: 20px; background: #050814; box-shadow: 0 30px 100px rgba(0, 0, 0, .65); }
-.dialog iframe { flex: 1; width: 100%; border: 0; background: #050814; }
-.hidden { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; padding-left: 0; white-space: normal; } }
-</style>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Демо экрана входа и новогоднего режима 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --page-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0f172a 100%);
+      --grid-line: rgba(56, 189, 248, 0.07);
+      --noise-opacity: 0.28;
+      --scanline-color: rgba(56, 189, 248, 0.035);
+      --blob-1: rgba(6, 182, 212, 0.10);
+      --blob-2: rgba(59, 130, 246, 0.10);
+      --blob-3: rgba(14, 165, 233, 0.05);
+      --text-title: #ffffff;
+      --text-subtitle: rgba(255, 255, 255, 0.50);
+      --text-label: rgba(255, 255, 255, 0.70);
+      --text-muted: rgba(255, 255, 255, 0.50);
+      --text-faint: rgba(255, 255, 255, 0.40);
+      --glass-bg: rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-shadow: 0 32px 80px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(56, 189, 248, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+      --glass-inner-border: linear-gradient(150deg, rgba(255,255,255,0.28), rgba(255,255,255,0) 35%, rgba(255,255,255,0) 70%, rgba(56,189,248,0.22));
+      --conic-1: rgba(56, 189, 248, 0.9);
+      --conic-2: rgba(37, 99, 235, 0.9);
+      --hint-bg: rgba(59, 130, 246, 0.10);
+      --hint-border: rgba(59, 130, 246, 0.20);
+      --hint-text: #67e8f9;
+      --hint-icon: #22d3ee;
+      --input-bg: rgba(255, 255, 255, 0.05);
+      --input-border: rgba(255, 255, 255, 0.10);
+      --input-text: #ffffff;
+      --input-placeholder: rgba(255, 255, 255, 0.20);
+      --input-icon: rgba(255, 255, 255, 0.30);
+      --input-focus-border: rgba(59, 130, 246, 0.5);
+      --input-focus-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18), 0 0 20px rgba(56, 189, 248, 0.25);
+      --checkbox-bg: rgba(255, 255, 255, 0.05);
+      --checkbox-border: rgba(255, 255, 255, 0.20);
+      --link-color: #22d3ee;
+      --link-hover: #67e8f9;
+      --link-soft: rgba(103, 232, 249, 0.65);
+      --assistant-bg: linear-gradient(to right, rgba(37, 99, 235, 0.25), rgba(6, 182, 212, 0.25));
+      --assistant-border: rgba(59, 130, 246, 0.40);
+      --assistant-title: #ffffff;
+      --assistant-sub: rgba(255, 255, 255, 0.40);
+      --assistant-shadow: 5px 5px 0 0 rgba(56, 189, 248, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.35) inset, 0 0 30px rgba(56, 189, 248, 0.15);
+      --assistant-shadow-hover: 7px 7px 0 0 rgba(56, 189, 248, 0.7), 0 0 0 1px rgba(56, 189, 248, 0.6) inset, 0 0 40px rgba(56, 189, 248, 0.25);
+      --modal-bg: rgba(15, 23, 42, 0.95);
+      --modal-border: rgba(56, 189, 248, 0.4);
+      --modal-text: #ffffff;
+      --modal-sub: rgba(255, 255, 255, 0.6);
+      --modal-muted: rgba(255, 255, 255, 0.4);
+      --modal-panel-border: rgba(255, 255, 255, 0.10);
+      --modal-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 30px rgba(6, 182, 212, 0.15);
+      --ai-bubble-bg: rgba(255, 255, 255, 0.10);
+      --ai-bubble-text: rgba(255, 255, 255, 0.80);
+      --ai-bubble-border: rgba(255, 255, 255, 0.05);
+      --quick-q-bg: rgba(59, 130, 246, 0.10);
+      --quick-q-border: rgba(59, 130, 246, 0.20);
+      --quick-q-text: #67e8f9;
+      --cursor-ring-border: rgba(56, 189, 248, 0.7);
+      --cursor-ring-bg: rgba(56, 189, 248, 0.05);
+      --cursor-ring-shadow: 0 0 20px rgba(56, 189, 248, 0.5), inset 0 0 8px rgba(56, 189, 248, 0.2);
+      --cursor-hover-border: #22d3ee;
+      --cursor-hover-bg: rgba(34, 211, 238, 0.12);
+      --cursor-hover-shadow: 0 0 30px rgba(34, 211, 238, 0.7), inset 0 0 12px rgba(34, 211, 238, 0.3);
+      --cursor-dot-bg: #22d3ee;
+      --cursor-dot-shadow: 0 0 12px rgba(34, 211, 238, 1);
+      --toggle-bg: rgba(255,255,255,0.06);
+      --toggle-border: rgba(255,255,255,0.14);
+      --toggle-color: #e2e8f0;
+      --toggle-hover-bg: rgba(255,255,255,0.12);
+    }
+    body.light {
+      --page-bg: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 45%, #dbeafe 100%);
+      --grid-line: rgba(2, 132, 199, 0.08);
+      --noise-opacity: 0.14;
+      --scanline-color: rgba(2, 132, 199, 0.03);
+      --blob-1: rgba(6, 182, 212, 0.16);
+      --blob-2: rgba(59, 130, 246, 0.14);
+      --blob-3: rgba(14, 165, 233, 0.08);
+      --text-title: #0f172a;
+      --text-subtitle: #64748b;
+      --text-label: #334155;
+      --text-muted: #64748b;
+      --text-faint: #94a3b8;
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(2, 132, 199, 0.16);
+      --glass-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.20), 0 0 0 1px rgba(2, 132, 199, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+      --glass-inner-border: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0) 70%, rgba(2, 132, 199, 0.20));
+      --conic-1: rgba(2, 132, 199, 0.75);
+      --conic-2: rgba(37, 99, 235, 0.65);
+      --hint-bg: rgba(14, 165, 233, 0.09);
+      --hint-border: rgba(2, 132, 199, 0.22);
+      --hint-text: #0369a1;
+      --hint-icon: #0284c7;
+      --input-bg: rgba(255, 255, 255, 0.85);
+      --input-border: rgba(15, 23, 42, 0.14);
+      --input-text: #0f172a;
+      --input-placeholder: #94a3b8;
+      --input-icon: #64748b;
+      --input-focus-border: rgba(2, 132, 199, 0.65);
+      --input-focus-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16), 0 0 20px rgba(14, 165, 233, 0.15);
+      --checkbox-bg: rgba(255, 255, 255, 0.85);
+      --checkbox-border: rgba(15, 23, 42, 0.25);
+      --link-color: #0284c7;
+      --link-hover: #0369a1;
+      --link-soft: rgba(2, 132, 199, 0.80);
+      --assistant-bg: linear-gradient(to right, rgba(255, 255, 255, 0.80), rgba(224, 242, 254, 0.80));
+      --assistant-border: rgba(2, 132, 199, 0.25);
+      --assistant-title: #0f172a;
+      --assistant-sub: #64748b;
+      --assistant-shadow: 5px 5px 0 0 rgba(2, 132, 199, 0.22), 0 0 0 1px rgba(2, 132, 199, 0.15) inset, 0 8px 24px rgba(15, 23, 42, 0.08);
+      --assistant-shadow-hover: 7px 7px 0 0 rgba(2, 132, 199, 0.30), 0 0 0 1px rgba(2, 132, 199, 0.25) inset, 0 12px 30px rgba(15, 23, 42, 0.12);
+      --modal-bg: rgba(255, 255, 255, 0.95);
+      --modal-border: rgba(2, 132, 199, 0.30);
+      --modal-text: #0f172a;
+      --modal-sub: #475569;
+      --modal-muted: #64748b;
+      --modal-panel-border: rgba(15, 23, 42, 0.10);
+      --modal-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.25), 0 0 30px rgba(14, 165, 233, 0.10);
+      --ai-bubble-bg: #f1f5f9;
+      --ai-bubble-text: #1e293b;
+      --ai-bubble-border: #e2e8f0;
+      --quick-q-bg: rgba(14, 165, 233, 0.10);
+      --quick-q-border: rgba(2, 132, 199, 0.25);
+      --quick-q-text: #0369a1;
+      --cursor-ring-border: rgba(2, 132, 199, 0.75);
+      --cursor-ring-bg: rgba(2, 132, 199, 0.06);
+      --cursor-ring-shadow: 0 0 20px rgba(2, 132, 199, 0.35), inset 0 0 8px rgba(2, 132, 199, 0.12);
+      --cursor-hover-border: #0284c7;
+      --cursor-hover-bg: rgba(2, 132, 199, 0.14);
+      --cursor-hover-shadow: 0 0 30px rgba(2, 132, 199, 0.45), inset 0 0 12px rgba(2, 132, 199, 0.2);
+      --cursor-dot-bg: #0284c7;
+      --cursor-dot-shadow: 0 0 12px rgba(2, 132, 199, 0.8);
+      --toggle-bg: rgba(255,255,255,0.75);
+      --toggle-border: rgba(2,132,199,0.22);
+      --toggle-color: #0369a1;
+      --toggle-hover-bg: #ffffff;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--cursor-ring-border); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--link-color); }
+    input[type="checkbox"] { appearance: none; width: 16px; height: 16px; border: 1.5px solid var(--checkbox-border); border-radius: 4px; background: var(--checkbox-bg); cursor: pointer; position: relative; transition: all 0.2s; }
+    input[type="checkbox"]:checked { background: linear-gradient(135deg, #2563eb, #06b6d4); border-color: transparent; box-shadow: 0 0 12px rgba(56, 189, 248, 0.6); }
+    input[type="checkbox"]:checked::after { content: ''; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideInLeft { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes scaleIn { from { transform: scale(0); } to { transform: scale(1); } }
+    @keyframes float { 0%, 100% { transform: translateY(-20px); } 50% { transform: translateY(20px); } }
+    @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes aiSpin { to { transform: rotate(360deg); } }
+    @keyframes aiStageIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+    @keyframes successIn { from { opacity: 0; transform: scale(0.7) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes checkPop { from { transform: scale(0) rotate(-180deg); } to { transform: scale(1) rotate(0deg); } }
+    @keyframes checkDraw { to { stroke-dashoffset: 0; } }
+    @keyframes successPulse { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.6); opacity: 0; } }
+    .animate-fadeIn { animation: fadeIn 0.6s ease-out; }
+    .animate-slideInLeft { animation: slideInLeft 0.6s ease-out; }
+    .animate-scaleIn { animation: scaleIn 0.4s ease-out 0.2s both; }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .animate-rotate { animation: rotate 50s linear infinite; }
+    .animate-rotate-reverse { animation: rotate 60s linear infinite reverse; }
+    .animate-pulse-slow { animation: pulse 8s ease-in-out infinite; }
+    .animate-spin { animation: spin 1s linear infinite; }
+    .delay-1 { animation-delay: 0.1s; } .delay-2 { animation-delay: 0.2s; } .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; } .delay-5 { animation-delay: 0.5s; } .delay-6 { animation-delay: 0.6s; }
+    .noise-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: var(--noise-opacity); mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    .grid-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 1; background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%); mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%); }
+    .blob-1 { background: var(--blob-1); } .blob-2 { background: var(--blob-2); } .blob-3 { background: var(--blob-3); }
+    #particlesCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+    .metallic-logo { background: linear-gradient(145deg, #f0f9ff 0%, #bae6fd 14%, #38bdf8 30%, #075985 48%, #0369a1 52%, #0ea5e9 70%, #bae6fd 88%, #f0f9ff 100%); box-shadow: 0 12px 32px rgba(56, 189, 248, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.15), inset 0 2px 1px rgba(255, 255, 255, 0.75), inset 0 -2px 1px rgba(0, 0, 0, 0.35); }
+    body.light .metallic-logo { box-shadow: 0 10px 26px rgba(2, 132, 199, 0.32), 0 0 0 1px rgba(2, 132, 199, 0.18), inset 0 2px 1px rgba(255, 255, 255, 0.85), inset 0 -2px 1px rgba(2, 76, 132, 0.28); }
+    .metallic-logo svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+    @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+    @keyframes borderRotate { to { --angle: 360deg; } }
+    .card-wrapper { position: relative; border-radius: 1.5rem; }
+    .card-wrapper::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: conic-gradient(from var(--angle), rgba(56, 189, 248, 0) 0%, var(--conic-1) 20%, rgba(56, 189, 248, 0) 45%, var(--conic-2) 70%, rgba(56, 189, 248, 0) 100%); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; animation: borderRotate 7s linear infinite; z-index: -1; }
+    .glass-card { position: relative; background: var(--glass-bg); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+    .glass-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: var(--glass-inner-border); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+    .shine-btn { position: relative; overflow: hidden; isolation: isolate; }
+    .shine-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%); transform: translateX(-120%); transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none; }
+    .shine-btn:hover::after { transform: translateX(120%); }
+    .btn-brutal { box-shadow: var(--assistant-shadow); transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
+    .btn-brutal:hover { transform: translate(-2px, -2px); box-shadow: var(--assistant-shadow-hover); }
+    .btn-brutal:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 0 rgba(56, 189, 248, 0.5), 0 0 0 1px rgba(56, 189, 248, 0.4) inset; }
+    .scanlines { position: relative; }
+    .scanlines::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(0deg, var(--scanline-color) 0px, var(--scanline-color) 1px, transparent 1px, transparent 3px); pointer-events: none; z-index: 10; }
+    .login-title { color: var(--text-title); } .login-subtitle { color: var(--text-subtitle); } .field-label { color: var(--text-label); }
+    .remember-text { color: var(--text-muted); } .no-account-title { color: var(--text-faint); }
+    .forgot-link { color: var(--link-color); } .forgot-link:hover { color: var(--link-hover); }
+    .no-account-link { color: var(--link-soft); } .no-account-link:hover { color: var(--link-hover); }
+    .hints-ticker { background: var(--hint-bg); border: 1px solid var(--hint-border); } .hints-text { color: var(--hint-text); } .hints-icon { color: var(--hint-icon); }
+    .login-input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--input-text); }
+    .login-input::placeholder { color: var(--input-placeholder); }
+    .login-input:focus { border-color: var(--input-focus-border); box-shadow: var(--input-focus-shadow); outline: none; }
+    .input-icon { color: var(--input-icon); } .eye-btn { color: var(--input-icon); } .eye-btn:hover { color: var(--text-label); }
+    .assistant-btn { background: var(--assistant-bg); border: 1px solid var(--assistant-border); } .assistant-title { color: var(--assistant-title); } .assistant-sub { color: var(--assistant-sub); }
+    .modal-backdrop { background: rgba(0, 0, 0, 0.5); } body.light .modal-backdrop { background: rgba(15, 23, 42, 0.35); }
+    .chat-panel { background: var(--modal-bg); border: 1px solid var(--modal-panel-border); box-shadow: var(--modal-shadow); }
+    .modal-divider { border-color: var(--modal-panel-border); } .modal-title { color: var(--modal-text); } .modal-sub { color: var(--modal-sub); } .modal-muted { color: var(--modal-muted); }
+    .modal-close { color: var(--modal-muted); } .modal-close:hover { color: var(--modal-text); background: rgba(128, 128, 128, 0.15); }
+    .quick-q-btn { background: var(--quick-q-bg); border: 1px solid var(--quick-q-border); color: var(--quick-q-text); } .quick-q-btn:hover { filter: brightness(1.08); }
+    .ai-bubble { background: var(--ai-bubble-bg); color: var(--ai-bubble-text); border: 1px solid var(--ai-bubble-border); }
+    .user-bubble { background: linear-gradient(to bottom right, #2563eb, #0891b2); color: #ffffff; box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3); }
+    .chat-input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--input-text); } .chat-input::placeholder { color: var(--input-placeholder); }
+    .chat-input:focus { border-color: var(--input-focus-border); box-shadow: var(--input-focus-shadow); outline: none; }
+    .success-card, .forgot-card { background: var(--modal-bg); border: 1px solid var(--modal-border); box-shadow: var(--modal-shadow); }
+    .success-card h2, .forgot-card h2 { color: var(--modal-text); } .success-card .modal-sub, .forgot-card .modal-sub { color: var(--modal-sub); } .success-card .modal-email { color: var(--link-color); }
+    input, button { transition: all 0.3s ease; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; height: 100%; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; background: var(--page-bg); background-attachment: fixed; color: var(--text-title); }
+    body:not(.light) input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #1e293b inset; -webkit-text-fill-color: #ffffff; }
+    body.light input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #ffffff inset; -webkit-text-fill-color: #0f172a; }
+    .page-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 0.75rem; }
+    @media (min-width: 640px) { .page-shell { padding: 1rem; } }
+    .page-content { margin: auto; width: 100%; max-width: 28rem; display: flex; flex-direction: column; gap: 0.75rem; }
+    @media (max-height: 840px) {
+      .login-card { padding: 1.15rem 1.25rem; } .login-header { margin-bottom: 0.75rem; } .login-logo { width: 3rem; height: 3rem; margin-bottom: 0.5rem; border-radius: 0.875rem; }
+      .login-logo svg { width: 1.5rem; height: 1.5rem; } .login-title { font-size: 1.25rem; } .login-subtitle { font-size: 0.78rem; }
+      .hints-ticker { margin-bottom: 0.75rem; padding-top: 0.45rem; padding-bottom: 0.45rem; } .login-form { gap: 0.7rem; } .login-form label { margin-bottom: 0.3rem; }
+      .login-input { padding-top: 0.55rem; padding-bottom: 0.55rem; } .login-submit { padding-top: 0.7rem; padding-bottom: 0.7rem; }
+      .no-account-block { margin-top: 0.85rem; } .assistant-btn { padding: 0.65rem 0.75rem; } .assistant-icon { width: 2.1rem; height: 2.1rem; }
+    }
+    @media (max-height: 720px) {
+      .page-shell { padding: 0.5rem; } .page-content { gap: 0.5rem; } .login-card { padding: 0.85rem 1rem; } .login-header { margin-bottom: 0.55rem; }
+      .login-logo { width: 2.5rem; height: 2.5rem; margin-bottom: 0.35rem; border-radius: 0.75rem; } .login-logo svg { width: 1.25rem; height: 1.25rem; }
+      .login-title { font-size: 1.1rem; margin-bottom: 0.15rem; } .login-subtitle { font-size: 0.72rem; } .hints-ticker { margin-bottom: 0.55rem; padding: 0.35rem 0.65rem; }
+      .hints-ticker span { font-size: 10.5px; line-height: 1.25; } .login-form { gap: 0.5rem; } .login-form label { font-size: 0.75rem; margin-bottom: 0.2rem; }
+      .login-input { padding-top: 0.45rem; padding-bottom: 0.45rem; font-size: 0.85rem; } .login-input-icon { width: 1rem; height: 1rem; }
+      .login-submit { padding-top: 0.55rem; padding-bottom: 0.55rem; font-size: 0.85rem; } .no-account-block { margin-top: 0.55rem; } .no-account-block p { font-size: 0.75rem; }
+      .no-account-block a { font-size: 0.72rem; line-height: 1.3; } .assistant-btn { padding: 0.5rem 0.65rem; gap: 0.6rem; border-radius: 0.85rem; }
+      .assistant-icon { width: 1.85rem; height: 1.85rem; border-radius: 0.6rem; } .assistant-icon svg { width: 1rem; height: 1rem; } .assistant-title { font-size: 0.78rem; } .assistant-sub { font-size: 0.68rem; }
+    }
+    .modal-overlay { animation: fadeIn 0.3s ease-out; } .modal-content { animation: fadeIn 0.3s ease-out; } .message-enter { animation: fadeIn 0.3s ease-out; }
+    .theme-toggle { background: var(--toggle-bg); border: 1px solid var(--toggle-border); color: var(--toggle-color); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); } .theme-toggle:hover { background: var(--toggle-hover-bg); }
+    @media (pointer: fine) {
+      body.has-custom-cursor, body.has-custom-cursor * { cursor: none !important; }
+      .custom-cursor, .custom-cursor-dot { display: block; position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; transform: translate(-100px, -100px); }
+      .custom-cursor { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--cursor-ring-border); background: var(--cursor-ring-bg); box-shadow: var(--cursor-ring-shadow); transition: width 0.2s ease, height 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+      .custom-cursor.hovered { width: 52px; height: 52px; border-color: var(--cursor-hover-border); background: var(--cursor-hover-bg); box-shadow: var(--cursor-hover-shadow); }
+      .custom-cursor-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cursor-dot-bg); box-shadow: var(--cursor-dot-shadow); z-index: 10000; }
+    }
+    .success-card { animation: successIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); } .success-check { animation: checkPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both; }
+    .check-path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: checkDraw 0.5s ease-out 0.55s forwards; }
+    .success-pulse { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(34, 211, 238, 0.6); animation: successPulse 1.5s ease-out 0.4s infinite; }
+    body.no-anim .noise-overlay, body.no-anim .grid-overlay, body.no-anim .blob-1, body.no-anim .blob-2, body.no-anim .blob-3, body.no-anim #particlesCanvas, body.no-anim .custom-cursor, body.no-anim .custom-cursor-dot { display: none !important; }
+    body.no-anim .card-wrapper::before { animation: none !important; background: var(--glass-border) !important; }
+    body.no-anim .animate-fadeIn, body.no-anim .animate-slideInLeft, body.no-anim .animate-scaleIn, body.no-anim .animate-float, body.no-anim .animate-rotate, body.no-anim .animate-rotate-reverse, body.no-anim .animate-pulse-slow, body.no-anim .animate-spin, body.no-anim .success-pulse, body.no-anim .success-check, body.no-anim .check-path, body.no-anim .modal-overlay, body.no-anim .modal-content, body.no-anim .message-enter, body.no-anim #aiStage .ai-stage-inner, body.no-anim #aiStage .ai-stage-spinner, body.no-anim #sessionWarning.visible, body.no-anim .toast-msg { animation: none !important; }
+    body.no-anim .shine-btn::after { display: none; }
+    body.no-anim .btn-brutal:hover, body.no-anim .btn-brutal:active { transform: none; }
+    body.no-anim .scanlines::after { display: none; }
+    body.no-anim *, body.no-anim *::before, body.no-anim *::after { transition: none !important; }
+    #portalView { display: flex; flex-direction: column; height: 100vh; } #portalView.hidden, #loginView.hidden { display: none !important; }
+    #nav { background: #fff; border-bottom: 1px solid #e4e7ec; padding: 8px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+    #tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+    #tabs button { padding: 6px 12px; border: 1px solid #d0d5dd; background: #fff; border-radius: 6px; font-size: 12px; font-weight: 600; color: #344054; cursor: pointer; white-space: nowrap; }
+    #tabs button:hover { border-color: #0056b3; color: #0056b3; } #tabs button.active { border-color: #0056b3; color: #0056b3; background: #f4f8ff; }
+    .who { font-size: 12px; color: #667085; white-space: nowrap; } .logout { padding: 6px 10px; border: 1px solid #fecdca; background: transparent; color: #b42318; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; } .logout:hover { background: #fef3f2; }
+    #frameWrap { flex: 1; position: relative; background: #fff; } #frame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; } #emptyPortal { padding: 40px; text-align: center; color: #667085; }
+    #sessionWarning { position: fixed; top: 0; left: 0; right: 0; background: #fef3c7; color: #92400e; padding: 12px 16px; text-align: center; z-index: 9999; font-size: 14px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: none; align-items: center; justify-content: space-between; gap: 12px; }
+    #sessionWarning.visible { display: flex; animation: slideDown 0.3s ease-out; }
+    #sessionWarning button { padding: 6px 14px; background: #0056b3; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; } #sessionWarning button:hover { background: #004494; }
+    .toast-msg { position: fixed; bottom: 24px; right: 24px; z-index: 10000; background: #101828; color: #fff; padding: 10px 16px; border-radius: 8px; font: 13px/1.35 Arial; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: toastIn .25s ease-out; }
+    #aiStage { position: fixed; inset: 0; z-index: 10001; background: rgba(16,24,40,.55); display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); } #aiStage.visible { display: flex; }
+    #aiStage .ai-stage-inner { background: #fff; border-radius: 12px; padding: 24px 32px; display: flex; align-items: center; gap: 14px; box-shadow: 0 8px 32px rgba(16,24,40,.3); min-width: 280px; animation: aiStageIn .18s ease-out; }
+    #aiStage .ai-stage-spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #e4e7ec; border-top-color: #0056b3; animation: aiSpin .8s linear infinite; flex-shrink: 0; } #aiStage .ai-stage-text { font-size: 14px; font-weight: 600; color: #101828; }
+      #newYearMarquee { display: none; overflow: hidden; margin: 0 0 12px; padding: 7px 10px; border: 1px solid var(--hint-border); border-radius: 10px; background: var(--hint-bg); color: var(--hint-text); }
+    #newYearMarquee.visible { display: block; }
+    #newYearMarqueeTrack { display: inline-block; min-width: max-content; padding-left: 100%; white-space: nowrap; font-size: 12px; line-height: 1.4; animation: newYearMarquee 20s linear infinite; will-change: transform; }
+    @keyframes newYearMarquee { to { transform: translateX(-100%); } }
+    #newYear2027Overlay { position: fixed; inset: 0; z-index: 10002; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(2, 6, 23, .84); backdrop-filter: blur(8px); }
+    #newYear2027Overlay.visible { display: flex !important; }
+    .new-year-dialog { position: relative; display: flex; flex-direction: column; width: min(1100px, 96vw); height: min(820px, 92vh); overflow: hidden; border: 1px solid rgba(34, 211, 238, .45); border-radius: 18px; background: #050814; box-shadow: 0 30px 100px rgba(0, 0, 0, .65); }
+    .new-year-dialog iframe { flex: 1; width: 100%; border: 0; background: #050814; }
+    .new-year-close { position: absolute; top: 10px; right: 10px; z-index: 3; padding: 8px 13px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 9px; background: rgba(5, 8, 20, .82); color: #fff; font: 600 13px/1.2 Arial, sans-serif; cursor: pointer; }
+    .new-year-close:hover { background: rgba(34, 211, 238, .25); }
+    body.new-year-open .custom-cursor, body.new-year-open .custom-cursor-dot { z-index: 10003; }
+    body.no-anim #newYearMarqueeTrack { animation: none; padding-left: 0; white-space: normal; }
+    @media (prefers-reduced-motion: reduce) { #newYearMarqueeTrack { animation: none; padding-left: 0; white-space: normal; } }
+
+    .hidden { display: none !important; }
+    .demo-notice { position: fixed; top: 12px; left: 12px; z-index: 70; width: min(430px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--hint-border); border-radius: 12px; background: var(--modal-bg); color: var(--modal-text); box-shadow: var(--modal-shadow); font-size: 12px; line-height: 1.45; }
+    .demo-notice button { margin-top: 8px; padding: 7px 10px; border: 1px solid var(--hint-border); border-radius: 8px; background: var(--hint-bg); color: var(--hint-text); font: 700 12px Arial, sans-serif; cursor: pointer; }
+    .demo-notice button:hover { filter: brightness(1.12); }
+  </style>
 </head>
-<body>
-<main class="demo-card">
-  <p class="eyebrow">Автономное демо</p>
-  <h1>Новогодний режим 2027</h1>
-  <p class="description">Этот файл показывает поведение новогоднего окна и бегущей строки без изменения рабочего портала и без Apps Script.</p>
-  <div class="marquee" aria-live="polite"><div class="marquee-track">С Новым 2027 годом! • Раздел “Контроль” временно недоступен из-за отпуска • Остальные разделы портала работают в обычном режиме • Дата возвращения: 13.01.2027</div></div>
-  <button type="button" class="demo-button" onclick="showDemo2027()">Показать окно 2027</button>
-  <p class="demo-note">Окно откроется автоматически через 1 секунду и закроется через 5 секунд. Даты в этом демо не проверяются — показ включается принудительно.</p>
-</main>
-<div id="demo2027Overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Демо новогоднего окна 2027" aria-hidden="true" onclick="if(event.target===this)closeDemo2027()">
-  <div class="dialog">
-    <button type="button" class="demo-close" onclick="closeDemo2027()" aria-label="Закрыть демо окна">Закрыть</button>
-    <iframe id="demo2027Frame" title="Демо новогоднего окна 2027"></iframe>
+<body class="relative overflow-x-hidden">
+  <div class="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-[60] flex flex-col gap-2">
+    <button id="animToggle" onclick="toggleAnimations()" aria-label="Переключить анимации" title="Отключить анимации и эффекты" class="theme-toggle w-10 h-10 rounded-xl flex items-center justify-center backdrop-blur-xl">
+      <svg id="animIconOn" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <svg id="animIconOff" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/><line x1="3" y1="3" x2="21" y2="21" stroke-width="2"/></svg>
+    </button>
+    <button id="themeToggle" onclick="toggleTheme()" aria-label="Переключить тему" class="theme-toggle w-10 h-10 rounded-xl flex items-center justify-center backdrop-blur-xl">
+      <svg id="themeIconSun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+      <svg id="themeIconMoon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+    </button>
   </div>
-</div>
-<script>
-let demo2027Timer = null;
-const demo2027Document = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 20% 0%,#312e81,transparent 45%),linear-gradient(145deg,#050814,#0f172a);color:#f8fafc;font-family:Arial,sans-serif;text-align:center}.card{max-width:650px;padding:32px;border:1px solid #22d3ee;border-radius:24px;background:rgba(15,23,42,.85)}h1{font-size:clamp(30px,6vw,58px);margin:0 0 20px}p{color:#cbd5e1;line-height:1.6}.date{display:inline-block;margin-top:18px;padding:12px 18px;border-radius:12px;background:#22d3ee;color:#082f49;font-weight:700}</style></head><body><main class="card"><h1>С Новым 2027 годом!</h1><p>Раздел “Контроль” временно недоступен из-за отпуска</p><p>Остальные разделы портала работают в обычном режиме</p><span class="date">Дата возвращения: 13.01.2027</span></main></body></html>';
-function closeDemo2027() {
-  const overlay = document.getElementById('demo2027Overlay');
-  const frame = document.getElementById('demo2027Frame');
-  if (demo2027Timer) {
-    clearTimeout(demo2027Timer);
-    demo2027Timer = null;
+  <div class="grid-overlay"></div>
+  <div class="absolute inset-0 overflow-hidden pointer-events-none" style="z-index: 2">
+    <div class="blob-1 animate-rotate absolute -top-40 -right-40 w-80 h-80 rounded-full blur-3xl"></div>
+    <div class="blob-2 animate-rotate-reverse absolute -bottom-40 -left-40 w-96 h-96 rounded-full blur-3xl"></div>
+    <div class="blob-3 animate-pulse-slow absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-3xl"></div>
+  </div>
+  <canvas id="particlesCanvas"></canvas>
+  <div class="noise-overlay"></div>
+  <div class="demo-notice">
+    <strong>Демо:</strong> <span id="demoMessage">форма не отправляет данные. Не вводите реальные логин или пароль.</span>
+    <button type="button" onclick="showNewYear2027()">Показать окно 2027</button>
+  </div>
+  <div id="loginView" class="page-shell relative z-10">
+    <div class="page-content">
+      <div class="card-wrapper animate-slideInLeft">
+        <div class="glass-card login-card rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+          <div class="login-header text-center mb-4 sm:mb-6">
+            <div class="login-logo animate-scaleIn metallic-logo inline-flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-2xl mb-2.5 sm:mb-3"><svg class="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+            <h1 class="login-title text-xl sm:text-2xl font-bold mb-1">Добро пожаловать</h1>
+            <p class="login-subtitle text-[12px] sm:text-sm">Войдите в свой аккаунт для продолжения</p>
+          </div>
+          <div id="newYearMarquee" class="visible" aria-live="polite"><div id="newYearMarqueeTrack">С Новым 2027 годом! • Раздел “Контроль” временно недоступен из-за отпуска • Остальные разделы портала работают в обычном режиме • Дата возвращения: 13.01.2027</div></div>
+          <div id="hintsTicker" class="hints-ticker flex items-start sm:items-center gap-2 rounded-xl px-3 sm:px-4 py-2 mb-3 sm:mb-5">
+            <svg class="hints-icon w-4 h-4 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+            <span id="hintText" class="hints-text flex-1 min-w-0 text-[11px] sm:text-xs leading-snug transition-opacity duration-200">Используйте корпоративную почту для входа до @</span>
+            <button onclick="hideHints()" class="ml-auto shrink-0" aria-label="Закрыть подсказки"><svg class="hints-icon w-3 h-3 opacity-70 hover:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+          </div>
+          <form id="loginForm" onsubmit="handleDemoLogin(event)" class="login-form space-y-3 sm:space-y-4">
+            <div>
+              <label class="field-label block text-[12px] sm:text-sm mb-1 ml-1">Логин или почта</label>
+              <div class="relative">
+                <svg class="input-icon login-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                <input type="text" id="login" placeholder="Ваш логин" autocomplete="off" class="login-input w-full rounded-xl pl-11 pr-4 py-2.5 sm:py-2.5 text-sm sm:text-base transition-all" />
+              </div>
+            </div>
+            <div>
+              <label class="field-label block text-[12px] sm:text-sm mb-1 ml-1">Пароль</label>
+              <div class="relative">
+                <svg class="input-icon login-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <input type="password" id="password" placeholder="••••••••" autocomplete="off" class="login-input w-full rounded-xl pl-11 pr-11 py-2.5 sm:py-2.5 text-sm sm:text-base transition-all" />
+                <button type="button" onclick="togglePassword()" class="eye-btn absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors"><svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="rememberMe" /><span class="remember-text text-[12px] sm:text-sm">Запомнить меня</span></label>
+              <button type="button" onclick="forgotPassword()" class="forgot-link text-[12px] sm:text-sm transition-colors">Забыли пароль?</button>
+            </div>
+            <button type="submit" id="loginButton" class="login-submit shine-btn w-full bg-gradient-to-r from-blue-600 via-cyan-500 to-blue-600 bg-[length:200%_100%] text-white py-2.5 sm:py-3 rounded-xl font-medium flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all disabled:opacity-60">
+              <span id="loginText">Войти</span><svg id="loginArrow" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg><div id="loginSpinner" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+            </button>
+          </form>
+          <div class="no-account-block text-center mt-4 sm:mt-5 space-y-1">
+            <p class="no-account-title text-[12px] sm:text-sm">Нет аккаунта?</p>
+            <a href="mailto:alexandr.kurashevich@patio-minsk.by?subject=%D0%97%D0%B0%D0%BF%D1%80%D0%BE%D1%81%20%D0%BD%D0%B0%20%D0%B4%D0%BE%D1%81%D1%82%D1%83%D0%BF" class="no-account-link block transition-colors text-[11.5px] sm:text-sm leading-relaxed">Сделайте запрос на доступ на почту <span class="inline-block whitespace-nowrap font-medium">alexandr.kurashevich@patio-minsk.by</span></a>
+          </div>
+        </div>
+      </div>
+      <button onclick="openAIChat()" class="assistant-btn btn-brutal animate-fadeIn delay-6 rounded-2xl p-3 sm:p-3.5 flex items-center gap-3 backdrop-blur-xl w-full">
+        <div class="assistant-icon w-9 h-9 sm:w-10 sm:h-10 metallic-logo rounded-xl flex items-center justify-center shrink-0"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></div>
+        <div class="text-left min-w-0"><p class="assistant-title font-medium text-[13px] sm:text-sm">Помощник онлайн</p><p class="assistant-sub text-[11px] sm:text-xs truncate">Задайте вопрос о входе в систему</p></div>
+        <svg class="hints-icon w-5 h-5 ml-auto shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="newYear2027Overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Новогодний режим 2027" aria-hidden="true" onclick="if(event.target===this)closeNewYear2027()">
+    <div class="new-year-dialog">
+      <button type="button" class="new-year-close" onclick="closeNewYear2027()" aria-label="Закрыть новогоднее окно">Закрыть</button>
+      <iframe id="newYear2027Frame" title="Новогодний режим 2027"></iframe>
+    </div>
+  </div>
+  <script>
+let newYear2027Timer = null;
+const demo2027Document = "<!DOCTYPE html><html lang=\"ru\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 20% 0%,#312e81,transparent 45%),linear-gradient(145deg,#050814,#0f172a);color:#f8fafc;font-family:Arial,sans-serif;text-align:center}.card{max-width:650px;padding:32px;border:1px solid #22d3ee;border-radius:24px;background:rgba(15,23,42,.85)}h1{font-size:clamp(30px,6vw,58px);margin:0 0 20px}p{color:#cbd5e1;line-height:1.6}.date{display:inline-block;margin-top:18px;padding:12px 18px;border-radius:12px;background:#22d3ee;color:#082f49;font-weight:700}</style></head><body><main class=\"card\"><h1>С Новым 2027 годом!</h1><p>Раздел “Контроль” временно недоступен из-за отпуска</p><p>Остальные разделы портала работают в обычном режиме</p><span class=\"date\">Дата возвращения: 13.01.2027</span></main></body></html>";
+function closeNewYear2027() {
+  const overlay = document.getElementById('newYear2027Overlay');
+  const frame = document.getElementById('newYear2027Frame');
+  if (newYear2027Timer) {
+    clearTimeout(newYear2027Timer);
+    newYear2027Timer = null;
   }
   if (overlay) {
     overlay.classList.add('hidden');
     overlay.classList.remove('visible');
     overlay.setAttribute('aria-hidden', 'true');
   }
+  if (document.body) document.body.classList.remove('new-year-open');
   if (frame) frame.srcdoc = '';
 }
-function showDemo2027() {
-  const overlay = document.getElementById('demo2027Overlay');
-  const frame = document.getElementById('demo2027Frame');
+function showNewYear2027() {
+  const overlay = document.getElementById('newYear2027Overlay');
+  const frame = document.getElementById('newYear2027Frame');
   if (!overlay || !frame) return;
-  closeDemo2027();
+  closeNewYear2027();
   frame.srcdoc = demo2027Document;
   overlay.classList.remove('hidden');
   overlay.classList.add('visible');
   overlay.setAttribute('aria-hidden', 'false');
-  const closeButton = overlay.querySelector('.demo-close');
+  if (document.body) document.body.classList.add('new-year-open');
+  const closeButton = overlay.querySelector('.new-year-close');
   if (closeButton) closeButton.focus();
-  demo2027Timer = setTimeout(closeDemo2027, 5000);
+  newYear2027Timer = setTimeout(closeNewYear2027, 5000);
+}
+function handleDemoLogin(event) {
+  event.preventDefault();
+  const loginInput = document.getElementById('login');
+  const passwordInput = document.getElementById('password');
+  if (loginInput) loginInput.value = '';
+  if (passwordInput) passwordInput.value = '';
+  showNewYear2027();
+}
+function togglePassword() {
+  const passwordInput = document.getElementById('password');
+  if (passwordInput) passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+}
+function hideHints() {
+  const hints = document.getElementById('hintsTicker');
+  if (hints) hints.style.display = 'none';
+}
+function showDemoMessage(message) {
+  const messageElement = document.getElementById('demoMessage');
+  if (messageElement) messageElement.textContent = message;
+}
+function forgotPassword() {
+  showDemoMessage('В демо восстановление пароля не подключено. Реальные данные не отправляются.');
+}
+function openAIChat() {
+  showDemoMessage('В демо помощник не подключён. Это только проверка экрана входа и новогоднего окна.');
+}
+function updateDemoThemeUI() {
+  const light = document.body.classList.contains('light');
+  const sun = document.getElementById('themeIconSun');
+  const moon = document.getElementById('themeIconMoon');
+  if (sun) sun.classList.toggle('hidden', light);
+  if (moon) moon.classList.toggle('hidden', !light);
+  const button = document.getElementById('themeToggle');
+  if (button) button.setAttribute('aria-label', light ? 'Включить тёмную тему' : 'Включить светлую тему');
+}
+function toggleTheme() {
+  const light = !document.body.classList.contains('light');
+  document.body.classList.toggle('light', light);
+  document.documentElement.style.colorScheme = light ? 'light' : 'dark';
+  updateDemoThemeUI();
+}
+function updateDemoAnimationUI() {
+  const enabled = !document.body.classList.contains('no-anim');
+  const iconOn = document.getElementById('animIconOn');
+  const iconOff = document.getElementById('animIconOff');
+  if (iconOn) iconOn.classList.toggle('hidden', !enabled);
+  if (iconOff) iconOff.classList.toggle('hidden', enabled);
+}
+function toggleAnimations() {
+  const disabled = !document.body.classList.contains('no-anim');
+  document.body.classList.toggle('no-anim', disabled);
+  updateDemoAnimationUI();
 }
 document.addEventListener('keydown', function (event) {
-  const overlay = document.getElementById('demo2027Overlay');
-  if (event.key === 'Escape' && overlay && overlay.classList.contains('visible')) closeDemo2027();
+  const overlay = document.getElementById('newYear2027Overlay');
+  if (event.key === 'Escape' && overlay && overlay.classList.contains('visible')) closeNewYear2027();
 });
-setTimeout(showDemo2027, 1000);
-</script>
+updateDemoThemeUI();
+updateDemoAnimationUI();
+setTimeout(showNewYear2027, 1000);
+  </script>
 </body>
 </html>
