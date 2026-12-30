@@ -279,6 +279,14 @@
     @keyframes newYearMarquee { to { transform: translateX(-100%); } }
     #newYear2027Overlay { position: fixed; inset: 0; z-index: 10002; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(2, 6, 23, .84); backdrop-filter: blur(8px); }
     #newYear2027Overlay.visible { display: flex !important; }
+    #newYear2027Fx { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; opacity: 1; transition: opacity .3s ease; }
+    .new-year-dialog { z-index: 2; transition: opacity .35s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
+    #newYear2027Overlay.assembling .new-year-dialog { opacity: 0; transform: scale(.92); pointer-events: none; }
+    #newYear2027Overlay.assembled .new-year-dialog { opacity: 1; transform: scale(1); pointer-events: auto; }
+    #newYear2027Overlay.assembled #newYear2027Fx { opacity: 0; }
+    body.no-anim #newYear2027Fx { display: none !important; }
+    body.no-anim .new-year-dialog { transition: none; }
+
     .new-year-dialog { position: relative; display: flex; flex-direction: column; width: min(1100px, 96vw); height: min(820px, 92vh); overflow: hidden; border: 1px solid rgba(34, 211, 238, .45); border-radius: 18px; background: #050814; box-shadow: 0 30px 100px rgba(0, 0, 0, .65); }
     .new-year-dialog iframe { flex: 1; width: 100%; border: 0; background: #050814; }
     .new-year-close { position: absolute; top: 10px; right: 10px; z-index: 3; padding: 8px 13px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 9px; background: rgba(5, 8, 20, .82); color: #fff; font: 600 13px/1.2 Arial, sans-serif; cursor: pointer; }
@@ -368,104 +376,1452 @@
       </button>
     </div>
   </div>
-  <div id="newYear2027Overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Новогодний режим 2027" aria-hidden="true" onclick="if(event.target===this)closeNewYear2027()">
+  <div id="newYear2027Overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Демо новогоднего окна 2027" aria-hidden="true" onclick="if(event.target===this)closeNewYear2027()">
+    <canvas id="newYear2027Fx" aria-hidden="true"></canvas>
     <div class="new-year-dialog">
       <button type="button" class="new-year-close" onclick="closeNewYear2027()" aria-label="Закрыть новогоднее окно">Закрыть</button>
-      <iframe id="newYear2027Frame" title="Новогодний режим 2027"></iframe>
+      <iframe id="newYear2027Frame" title="Демо новогоднего окна 2027" data-srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;ru&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;
+  &lt;title&gt;Контроль — временно недоступен&lt;/title&gt;
+  &lt;style&gt;
+    /* ===== Свойство для вращающейся голографической рамки ===== */
+    @property --angle {
+      syntax: &#x27;&lt;angle&gt;&#x27;;
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    :root {
+      --space: #050814;
+      --ink: #070c22;
+      --ink-2: #0a0f2e;
+
+      --ice: #eaf6ff;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --violet: #8b5cf6;
+      --magenta: #e879f9;
+
+      --text: #f2f9ff;
+      --muted: rgba(206, 228, 255, 0.72);
+      --faint: rgba(170, 205, 240, 0.44);
+
+      --radius: 30px;
+      --font: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+    body {
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(1100px 700px at 15% 0%, rgba(139, 92, 246, 0.24), transparent 60%),
+        radial-gradient(900px 650px at 85% 10%, rgba(34, 211, 238, 0.18), transparent 62%),
+        radial-gradient(900px 700px at 50% 110%, rgba(232, 121, 249, 0.15), transparent 65%),
+        linear-gradient(160deg, #050814 0%, #070c22 45%, #0a0f2e 75%, #050814 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ===== Фон: аврора + сетка + виньетка ===== */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .aurora {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(78px);
+      mix-blend-mode: screen;
+      opacity: 0.62;
+      will-change: transform;
+    }
+    .a1 {
+      width: 620px; height: 520px;
+      left: -180px; top: -160px;
+      background: radial-gradient(circle at 40% 40%, rgba(34, 211, 238, 0.58), rgba(34, 211, 238, 0) 65%);
+      animation: auroraA 20s ease-in-out infinite;
+    }
+    .a2 {
+      width: 640px; height: 560px;
+      right: -200px; top: -60px;
+      background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.58), rgba(139, 92, 246, 0) 65%);
+      animation: auroraB 24s ease-in-out infinite;
+    }
+    .a3 {
+      width: 560px; height: 480px;
+      left: 18%; bottom: -220px;
+      background: radial-gradient(circle at 50% 50%, rgba(232, 121, 249, 0.45), rgba(232, 121, 249, 0) 65%);
+      animation: auroraC 26s ease-in-out infinite;
+    }
+    .a4 {
+      width: 520px; height: 460px;
+      right: 6%; bottom: -200px;
+      background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.48), rgba(59, 130, 246, 0) 65%);
+      animation: auroraA 22s ease-in-out infinite reverse;
+    }
+
+    @keyframes auroraA {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(76px, 56px, 0) scale(1.12); }
+    }
+    @keyframes auroraB {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-64px, 54px, 0) scale(1.1); }
+    }
+    @keyframes auroraC {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(48px, -44px, 0) scale(1.14); }
+    }
+
+    /* Неоновая сетка в перспективе внизу */
+    .grid {
+      position: absolute;
+      left: -12%;
+      right: -12%;
+      bottom: -2%;
+      height: 46vh;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.16) 1px, transparent 1px);
+      background-size: 64px 64px;
+      transform: perspective(520px) rotateX(64deg);
+      transform-origin: 50% 100%;
+      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent 82%);
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent 82%);
+      opacity: 0.38;
+      animation: gridMove 7s linear infinite;
+    }
+    @keyframes gridMove {
+      to { background-position: 0 64px, 0 0; }
+    }
+
+    .horizon {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 1400px;
+      height: 420px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at 50% 100%, rgba(34, 211, 238, 0.20), transparent 70%);
+      filter: blur(20px);
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(2, 4, 12, 0.62) 100%),
+        linear-gradient(180deg, rgba(2, 4, 12, 0.35), transparent 18%, transparent 82%, rgba(2, 4, 12, 0.55));
+    }
+
+    /* ===== Canvas: снег + частицы ===== */
+    #fx {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ===== Верхняя строка ===== */
+    .topbar {
+      position: relative;
+      z-index: 3;
+      padding: 18px 16px 0;
+      display: flex;
+      justify-content: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: rgba(10, 16, 41, 0.55);
+      border: 1px solid rgba(34, 211, 238, 0.36);
+      color: #cfeaff;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        0 0 24px -10px rgba(34, 211, 238, 0.65),
+        inset 0 1px 0 rgba(234, 246, 255, 0.14);
+    }
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan), 0 0 24px rgba(34, 211, 238, 0.7);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    /* ===== Центральная сцена ===== */
+    .stage {
+      position: relative;
+      z-index: 3;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 0 16px;
+    }
+    .inner {
+      margin: auto;
+      width: 100%;
+      max-width: 860px;
+      padding: 22px 0 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(20px, 3.4vh, 32px);
+      text-align: center;
+    }
+
+    /* ===== Hero ===== */
+    .hero {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .hero::before {
+      content: &quot;&quot;;
+      position: absolute;
+      z-index: -1;
+      left: 50%;
+      top: 6%;
+      width: min(720px, 92vw);
+      height: 260px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at 50% 50%,
+        rgba(34, 211, 238, 0.20),
+        rgba(139, 92, 246, 0.14) 45%,
+        transparent 72%);
+      filter: blur(26px);
+      animation: breathe 6.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.8; transform: translateX(-50%) scale(1); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.07); }
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(2.35rem, 7.4vw, 4.9rem);
+      line-height: 0.98;
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      color: #f2f9ff;
+      text-shadow: 0 12px 50px rgba(0, 0, 0, 0.55);
+      text-wrap: balance;
+    }
+    .title .grad {
+      display: inline-block;
+      background: linear-gradient(100deg,
+        #eaf6ff 0%,
+        #22d3ee 20%,
+        #8b5cf6 42%,
+        #e879f9 58%,
+        #22d3ee 78%,
+        #eaf6ff 100%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      animation: shift 6.5s linear infinite;
+      filter: drop-shadow(0 0 26px rgba(34, 211, 238, 0.45));
+    }
+    @keyframes shift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(0.93rem, 1.5vw, 1.06rem);
+      line-height: 1.65;
+      max-width: 600px;
+      text-wrap: balance;
+    }
+
+    /* ===== Стеклянная карточка ===== */
+    .card-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      perspective: 1200px;
+    }
+
+    .card-shell {
+      --rx: 0deg;
+      --ry: 0deg;
+      position: relative;
+      width: 100%;
+      max-width: 740px;
+      border-radius: var(--radius);
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+      will-change: transform;
+    }
+
+    /* Голографическая вращающаяся рамка */
+    .card-shell::before {
+      content: &quot;&quot;;
+      position: absolute;
+      inset: -1.5px;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: conic-gradient(from var(--angle, 0deg),
+        #22d3ee 0%,
+        #8b5cf6 25%,
+        #e879f9 50%,
+        #3b82f6 72%,
+        #22d3ee 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: borderSpin 8s linear infinite;
+      pointer-events: none;
+      opacity: 0.95;
+    }
+    @keyframes borderSpin {
+      to { --angle: 360deg; }
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      border-radius: var(--radius);
+      overflow: hidden;
+      isolation: isolate;
+      text-align: left;
+      padding: clamp(22px, 3.6vw, 38px);
+      background: linear-gradient(160deg,
+        rgba(234, 246, 255, 0.10),
+        rgba(139, 92, 246, 0.06) 50%,
+        rgba(34, 211, 238, 0.07));
+      border: 1px solid rgba(234, 246, 255, 0.15);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      box-shadow:
+        0 44px 110px -44px rgba(0, 0, 0, 0.95),
+        0 0 0 1px rgba(34, 211, 238, 0.06) inset,
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    /* Внутреннее свечение */
+    .card::before {
+      content: &quot;&quot;;
+      position: absolute;
+      z-index: 0;
+      width: 420px;
+      height: 420px;
+      right: -120px;
+      top: -160px;
+      background: radial-gradient(circle,
+        rgba(232, 121, 249, 0.20),
+        rgba(34, 211, 238, 0.10) 45%,
+        transparent 70%);
+      filter: blur(10px);
+      pointer-events: none;
+      animation: cardGlow 10s ease-in-out infinite;
+    }
+    @keyframes cardGlow {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.9; }
+      50% { transform: translate3d(-18px, 14px, 0) scale(1.1); opacity: 1; }
+    }
+
+    /* Голографический блик */
+    .card::after {
+      content: &quot;&quot;;
+      position: absolute;
+      z-index: 1;
+      top: -50%;
+      left: -70%;
+      width: 45%;
+      height: 200%;
+      transform: skewX(-20deg);
+      background: linear-gradient(90deg, transparent, rgba(234, 246, 255, 0.16), transparent);
+      animation: sheen 9s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes sheen {
+      0%, 55% { left: -70%; }
+      100% { left: 140%; }
+    }
+
+    .card-head,
+    .hr,
+    .notice,
+    .date-box {
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-head {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .ico {
+      flex: 0 0 auto;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 30% 20%,
+        rgba(34, 211, 238, 0.28),
+        rgba(139, 92, 246, 0.18) 60%,
+        rgba(5, 8, 20, 0.4));
+      border: 1px solid rgba(34, 211, 238, 0.38);
+      box-shadow:
+        0 0 34px -8px rgba(34, 211, 238, 0.55),
+        inset 0 1px 0 rgba(234, 246, 255, 0.25);
+    }
+    .ico svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: clamp(1.06rem, 2.1vw, 1.36rem);
+      font-weight: 760;
+      line-height: 1.34;
+      letter-spacing: -0.01em;
+      color: #eef7ff;
+      text-wrap: balance;
+    }
+
+    .hr {
+      height: 1px;
+      margin: 20px 0;
+      background: linear-gradient(90deg,
+        transparent,
+        rgba(34, 211, 238, 0.55),
+        rgba(139, 92, 246, 0.55),
+        rgba(232, 121, 249, 0.5),
+        transparent);
+    }
+
+    .notice {
+      margin: 0 0 20px;
+      color: rgba(208, 230, 255, 0.74);
+      font-size: 0.96rem;
+      line-height: 1.55;
+    }
+
+    .date-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 18px;
+      border-radius: 18px;
+      background: linear-gradient(120deg, rgba(34, 211, 238, 0.10), rgba(139, 92, 246, 0.10));
+      border: 1px solid rgba(34, 211, 238, 0.30);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 0 30px -14px rgba(34, 211, 238, 0.6);
+    }
+    .date-label {
+      font-size: 0.70rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(190, 224, 255, 0.62);
+    }
+    .date-value {
+      font-size: 1.2rem;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+      color: #eaf6ff;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      animation: datePulse 3.6s ease-in-out infinite;
+    }
+    @keyframes datePulse {
+      0%, 100% {
+        text-shadow:
+          0 0 16px rgba(34, 211, 238, 0.55),
+          0 0 38px rgba(139, 92, 246, 0.30);
+      }
+      50% {
+        text-shadow:
+          0 0 24px rgba(34, 211, 238, 0.85),
+          0 0 56px rgba(232, 121, 249, 0.45);
+      }
+    }
+
+    .foot {
+      color: var(--faint);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    /* ===== Адаптив ===== */
+    @media (max-width: 560px) {
+      .date-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 7px;
+      }
+    }
+    @media (max-width: 480px) {
+      .ico { width: 48px; height: 48px; border-radius: 15px; }
+      .ico svg { width: 24px; height: 24px; }
+      .card-head { gap: 12px; }
+      .date-value { font-size: 1.08rem; }
+    }
+    @media (max-width: 400px) {
+      .topbar { padding: 14px 14px 0; }
+      .pill { padding: 7px 11px; font-size: 0.60rem; letter-spacing: 0.09em; }
+      .inner { padding: 16px 0 26px; }
+    }
+
+    /* ===== Уважение к reduced motion ===== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+  &lt;!-- Фон --&gt;
+  &lt;div class=&quot;bg&quot; aria-hidden=&quot;true&quot;&gt;
+    &lt;span class=&quot;aurora a1&quot;&gt;&lt;/span&gt;
+    &lt;span class=&quot;aurora a2&quot;&gt;&lt;/span&gt;
+    &lt;span class=&quot;aurora a3&quot;&gt;&lt;/span&gt;
+    &lt;span class=&quot;aurora a4&quot;&gt;&lt;/span&gt;
+    &lt;div class=&quot;horizon&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;grid&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;vignette&quot;&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- Снег и частицы --&gt;
+  &lt;canvas id=&quot;fx&quot; aria-hidden=&quot;true&quot;&gt;&lt;/canvas&gt;
+
+  &lt;!-- Верхний статус --&gt;
+  &lt;header class=&quot;topbar&quot;&gt;
+    &lt;div class=&quot;pill&quot;&gt;
+      &lt;span class=&quot;dot&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+      &lt;span&gt;Новогодний режим · 2027&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;main class=&quot;stage&quot;&gt;
+    &lt;div class=&quot;inner&quot;&gt;
+
+      &lt;section class=&quot;hero&quot;&gt;
+        &lt;h1 class=&quot;title&quot;&gt;С Новым &lt;span class=&quot;grad&quot;&gt;2027&lt;/span&gt; годом!&lt;/h1&gt;
+        &lt;p class=&quot;lead&quot;&gt;
+          Желаем успехов, здоровья и хороших изменений в новом году.
+          Пусть он принесёт больше ярких побед, спокойных решений
+          и приятных поводов для радости.
+        &lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;card-wrap&quot; aria-labelledby=&quot;statusTitle&quot;&gt;
+        &lt;div class=&quot;card-shell tilt&quot;&gt;
+          &lt;div class=&quot;card&quot;&gt;
+
+            &lt;div class=&quot;card-head&quot;&gt;
+              &lt;div class=&quot;ico&quot; aria-hidden=&quot;true&quot;&gt;
+                &lt;svg viewBox=&quot;0 0 48 48&quot; fill=&quot;none&quot;&gt;
+                  &lt;defs&gt;
+                    &lt;linearGradient id=&quot;icg&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;1&quot; y2=&quot;1&quot;&gt;
+                      &lt;stop offset=&quot;0&quot; stop-color=&quot;#eaf6ff&quot;/&gt;
+                      &lt;stop offset=&quot;0.5&quot; stop-color=&quot;#22d3ee&quot;/&gt;
+                      &lt;stop offset=&quot;1&quot; stop-color=&quot;#8b5cf6&quot;/&gt;
+                    &lt;/linearGradient&gt;
+                  &lt;/defs&gt;
+                  &lt;path d=&quot;M24 4 L41.3 14 V34 L24 44 L6.7 34 V14 Z&quot;
+                        stroke=&quot;url(#icg)&quot; stroke-width=&quot;1.7&quot; stroke-linejoin=&quot;round&quot; opacity=&quot;0.9&quot;/&gt;
+                  &lt;g stroke=&quot;url(#icg)&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot;&gt;
+                    &lt;path d=&quot;M24 13v22&quot;/&gt;
+                    &lt;path d=&quot;M14.47 18.5l19.06 11&quot;/&gt;
+                    &lt;path d=&quot;M33.53 18.5L14.47 29.5&quot;/&gt;
+                    &lt;path d=&quot;M24 13l-2.4 2.4M24 13l2.4 2.4&quot;/&gt;
+                    &lt;path d=&quot;M24 35l-2.4-2.4M24 35l2.4-2.4&quot;/&gt;
+                  &lt;/g&gt;
+                &lt;/svg&gt;
+              &lt;/div&gt;
+              &lt;h2 class=&quot;card-title&quot; id=&quot;statusTitle&quot;&gt;
+                Раздел “Контроль” временно недоступен из-за отпуска
+              &lt;/h2&gt;
+            &lt;/div&gt;
+
+            &lt;div class=&quot;hr&quot; role=&quot;presentation&quot;&gt;&lt;/div&gt;
+
+            &lt;p class=&quot;notice&quot;&gt;Остальные разделы портала работают в обычном режиме&lt;/p&gt;
+
+            &lt;div class=&quot;date-box&quot;&gt;
+              &lt;span class=&quot;date-label&quot;&gt;Дата возвращения&lt;/span&gt;
+              &lt;span class=&quot;date-value&quot;&gt;13.01.2027&lt;/span&gt;
+            &lt;/div&gt;
+
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;footer class=&quot;foot&quot;&gt;Новогодние каникулы 2027&lt;/footer&gt;
+
+    &lt;/div&gt;
+  &lt;/main&gt;
+
+  &lt;script&gt;
+    (function () {
+      &#x27;use strict&#x27;;
+
+      /* ===== Лёгкий 3D-наклон карточки (только для точного указателя) ===== */
+      var shell = document.querySelector(&#x27;.card-shell&#x27;);
+      var finePointer = false;
+      try {
+        finePointer = window.matchMedia(&#x27;(pointer: fine)&#x27;).matches;
+      } catch (e) {}
+
+      if (shell &amp;&amp; finePointer) {
+        var targetRx = 0, targetRy = 0;
+        var curRx = 0, curRy = 0;
+        var tiltRaf = null;
+
+        function applyTilt() {
+          curRx += (targetRx - curRx) * 0.16;
+          curRy += (targetRy - curRy) * 0.16;
+          shell.style.setProperty(&#x27;--rx&#x27;, curRx.toFixed(2) + &#x27;deg&#x27;);
+          shell.style.setProperty(&#x27;--ry&#x27;, curRy.toFixed(2) + &#x27;deg&#x27;);
+
+          if (Math.abs(targetRx - curRx) &gt; 0.02 || Math.abs(targetRy - curRy) &gt; 0.02) {
+            tiltRaf = window.requestAnimationFrame(applyTilt);
+          } else {
+            tiltRaf = null;
+          }
+        }
+
+        shell.addEventListener(&#x27;pointermove&#x27;, function (e) {
+          var r = shell.getBoundingClientRect();
+          var px = (e.clientX - r.left) / r.width - 0.5;
+          var py = (e.clientY - r.top) / r.height - 0.5;
+          targetRy = px * 6;
+          targetRx = -py * 6;
+          if (!tiltRaf) tiltRaf = window.requestAnimationFrame(applyTilt);
+        }, { passive: true });
+
+        shell.addEventListener(&#x27;pointerleave&#x27;, function () {
+          targetRx = 0;
+          targetRy = 0;
+          if (!tiltRaf) tiltRaf = window.requestAnimationFrame(applyTilt);
+        });
+      }
+
+      /* ===== Canvas: снег, сеть частиц, боке ===== */
+      var canvas = document.getElementById(&#x27;fx&#x27;);
+      if (!canvas) return;
+
+      var ctx = canvas.getContext(&#x27;2d&#x27;);
+      if (!ctx) return;
+
+      var reduced = false;
+      try {
+        reduced = window.matchMedia(&#x27;(prefers-reduced-motion: reduce)&#x27;).matches;
+      } catch (e) {}
+
+      var W = 0, H = 0, DPR = 1;
+      var flakes = [], net = [], bokeh = [];
+      var raf = null, last = 0;
+
+      var RGB = {
+        white: &#x27;234, 246, 255&#x27;,
+        cyan: &#x27;34, 211, 238&#x27;,
+        violet: &#x27;139, 92, 246&#x27;,
+        magenta: &#x27;232, 121, 249&#x27;,
+        blue: &#x27;59, 130, 246&#x27;
+      };
+
+      function rand(a, b) { return a + Math.random() * (b - a); }
+
+      function makeGlow(rgb) {
+        var c = document.createElement(&#x27;canvas&#x27;);
+        c.width = c.height = 64;
+        var g = c.getContext(&#x27;2d&#x27;);
+        var grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grd.addColorStop(0, &#x27;rgba(&#x27; + rgb + &#x27;, 1)&#x27;);
+        grd.addColorStop(0.3, &#x27;rgba(&#x27; + rgb + &#x27;, 0.55)&#x27;);
+        grd.addColorStop(1, &#x27;rgba(&#x27; + rgb + &#x27;, 0)&#x27;);
+        g.fillStyle = grd;
+        g.fillRect(0, 0, 64, 64);
+        return c;
+      }
+
+      var glow = {
+        white: makeGlow(RGB.white),
+        cyan: makeGlow(RGB.cyan),
+        violet: makeGlow(RGB.violet),
+        magenta: makeGlow(RGB.magenta),
+        blue: makeGlow(RGB.blue)
+      };
+
+      function pickTone() {
+        var r = Math.random();
+        if (r &lt; 0.40) return &#x27;white&#x27;;
+        if (r &lt; 0.68) return &#x27;cyan&#x27;;
+        if (r &lt; 0.84) return &#x27;violet&#x27;;
+        if (r &lt; 0.94) return &#x27;magenta&#x27;;
+        return &#x27;blue&#x27;;
+      }
+
+      function build() {
+        var area = W * H;
+
+        var flakeCount = Math.max(36, Math.min(110, Math.round(area / 19000)));
+        flakes = [];
+        for (var i = 0; i &lt; flakeCount; i++) {
+          var z = rand(0.35, 1);
+          var crystal = Math.random() &lt; 0.16 &amp;&amp; z &gt; 0.55;
+          flakes.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            z: z,
+            r: (0.55 + z * 1.85) * (crystal ? 1.15 : 1),
+            vy: 0.12 + z * 0.72,
+            vx: rand(-0.12, 0.12),
+            drift: rand(0, Math.PI * 2),
+            driftSpeed: rand(0.35, 0.95),
+            driftAmp: rand(0.08, 0.32),
+            alpha: rand(0.22, 0.82) * (0.55 + z * 0.45),
+            tone: pickTone(),
+            crystal: crystal,
+            rot: rand(0, Math.PI * 2),
+            vr: rand(-0.6, 0.6)
+          });
+        }
+
+        var netCount = Math.max(14, Math.min(26, Math.round(area / 70000)));
+        net = [];
+        for (var j = 0; j &lt; netCount; j++) {
+          net.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            vx: rand(-0.12, 0.12),
+            vy: rand(-0.12, 0.12),
+            r: rand(0.8, 1.6)
+          });
+        }
+
+        var bokehCount = Math.max(6, Math.min(14, Math.round(area / 150000)));
+        bokeh = [];
+        for (var k = 0; k &lt; bokehCount; k++) {
+          var tr = Math.random();
+          var tone = tr &lt; 0.45 ? &#x27;cyan&#x27; : (tr &lt; 0.8 ? &#x27;violet&#x27; : &#x27;magenta&#x27;);
+          bokeh.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            size: rand(60, 150),
+            vy: rand(-0.10, -0.03),
+            vx: rand(-0.06, 0.06),
+            alpha: rand(0.05, 0.13),
+            tone: tone,
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+      }
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = W + &#x27;px&#x27;;
+        canvas.style.height = H + &#x27;px&#x27;;
+
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        build();
+        if (reduced) draw(0, 0);
+      }
+
+      var NET_DIST = 140;
+
+      function draw(t, dt) {
+        ctx.clearRect(0, 0, W, H);
+
+        /* --- Сеть частиц --- */
+        for (var i = 0; i &lt; net.length; i++) {
+          var p = net[i];
+          if (!reduced) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          }
+          if (p.x &lt; -20) p.x = W + 20;
+          else if (p.x &gt; W + 20) p.x = -20;
+          if (p.y &lt; -20) p.y = H + 20;
+          else if (p.y &gt; H + 20) p.y = -20;
+        }
+
+        ctx.lineWidth = 0.7;
+        for (var a = 0; a &lt; net.length; a++) {
+          var pa = net[a];
+          for (var b = a + 1; b &lt; net.length; b++) {
+            var pb = net[b];
+            var dx = pa.x - pb.x;
+            var dy = pa.y - pb.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 &lt; NET_DIST * NET_DIST) {
+              var d = Math.sqrt(d2);
+              var al = (1 - d / NET_DIST) * 0.22;
+              ctx.strokeStyle = &#x27;rgba(34, 211, 238, &#x27; + al.toFixed(3) + &#x27;)&#x27;;
+              ctx.beginPath();
+              ctx.moveTo(pa.x, pa.y);
+              ctx.lineTo(pb.x, pb.y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        for (var n = 0; n &lt; net.length; n++) {
+          var pn = net[n];
+          var gs = 14;
+          ctx.globalAlpha = 0.55;
+          ctx.drawImage(glow.cyan, pn.x - gs / 2, pn.y - gs / 2, gs, gs);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = &#x27;rgba(234, 246, 255, 0.85)&#x27;;
+          ctx.beginPath();
+          ctx.arc(pn.x, pn.y, pn.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        /* --- Боке --- */
+        for (var bi = 0; bi &lt; bokeh.length; bi++) {
+          var bk = bokeh[bi];
+          if (!reduced) {
+            bk.y += bk.vy * dt;
+            bk.x += bk.vx * dt + Math.sin(t / 2600 + bk.phase) * 0.12 * dt;
+            if (bk.y &lt; -bk.size) {
+              bk.y = H + bk.size;
+              bk.x = Math.random() * W;
+            }
+          }
+          var pulse = reduced ? 1 : (0.75 + 0.25 * Math.sin(t / 1800 + bk.phase));
+          ctx.globalAlpha = bk.alpha * pulse;
+          var s = bk.size;
+          ctx.drawImage(glow[bk.tone], bk.x - s / 2, bk.y - s / 2, s, s);
+        }
+        ctx.globalAlpha = 1;
+
+        /* --- Снег --- */
+        for (var fi = 0; fi &lt; flakes.length; fi++) {
+          var f = flakes[fi];
+
+          if (!reduced) {
+            f.drift += 0.016 * f.driftSpeed * dt;
+            f.x += (f.vx + Math.sin(f.drift) * f.driftAmp) * dt;
+            f.y += f.vy * dt;
+            f.rot += f.vr * 0.016 * dt;
+
+            if (f.y &gt; H + 24) { f.y = -24; f.x = Math.random() * W; }
+            if (f.x &lt; -24) f.x = W + 24;
+            else if (f.x &gt; W + 24) f.x = -24;
+          }
+
+          var sprite = glow[f.tone];
+          var gsize = f.r * (f.crystal ? 14 : 10);
+
+          ctx.globalAlpha = f.alpha * 0.55;
+          ctx.drawImage(sprite, f.x - gsize / 2, f.y - gsize / 2, gsize, gsize);
+          ctx.globalAlpha = 1;
+
+          if (f.crystal) {
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.rot);
+            var len = f.r * 4.4;
+            ctx.strokeStyle = &#x27;rgba(&#x27; + RGB[f.tone] + &#x27;, &#x27; + Math.min(1, f.alpha + 0.15).toFixed(3) + &#x27;)&#x27;;
+            ctx.lineWidth = Math.max(0.7, f.r * 0.34);
+            ctx.lineCap = &#x27;round&#x27;;
+
+            for (var arm = 0; arm &lt; 6; arm++) {
+              ctx.rotate(Math.PI / 3);
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(0, -len);
+              ctx.moveTo(0, -len * 0.62);
+              ctx.lineTo(len * 0.22, -len * 0.80);
+              ctx.moveTo(0, -len * 0.62);
+              ctx.lineTo(-len * 0.22, -len * 0.80);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else {
+            ctx.fillStyle = &#x27;rgba(&#x27; + RGB[f.tone] + &#x27;, &#x27; + Math.min(1, f.alpha + 0.25).toFixed(3) + &#x27;)&#x27;;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function loop(t) {
+        if (!last) last = t;
+        var dt = (t - last) / 16.6667;
+        last = t;
+        if (dt &gt; 3) dt = 3;
+        draw(t, dt);
+        raf = window.requestAnimationFrame(loop);
+      }
+
+      resize();
+
+      var resizeTimer = null;
+      window.addEventListener(&#x27;resize&#x27;, function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 120);
+      }, { passive: true });
+
+      if (!reduced) {
+        raf = window.requestAnimationFrame(loop);
+      }
+
+      document.addEventListener(&#x27;visibilitychange&#x27;, function () {
+        if (reduced) return;
+        if (document.hidden) {
+          if (raf) {
+            window.cancelAnimationFrame(raf);
+            raf = null;
+          }
+        } else if (!raf) {
+          last = 0;
+          raf = window.requestAnimationFrame(loop);
+        }
+      });
+    })();
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;"></iframe>
     </div>
   </div>
+  <div id="cursorRing" class="custom-cursor"></div>
+  <div id="cursorDot" class="custom-cursor-dot"></div>
   <script>
-let newYear2027Timer = null;
-const demo2027Document = "<!DOCTYPE html><html lang=\"ru\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 20% 0%,#312e81,transparent 45%),linear-gradient(145deg,#050814,#0f172a);color:#f8fafc;font-family:Arial,sans-serif;text-align:center}.card{max-width:650px;padding:32px;border:1px solid #22d3ee;border-radius:24px;background:rgba(15,23,42,.85)}h1{font-size:clamp(30px,6vw,58px);margin:0 0 20px}p{color:#cbd5e1;line-height:1.6}.date{display:inline-block;margin-top:18px;padding:12px 18px;border-radius:12px;background:#22d3ee;color:#082f49;font-weight:700}</style></head><body><main class=\"card\"><h1>С Новым 2027 годом!</h1><p>Раздел “Контроль” временно недоступен из-за отпуска</p><p>Остальные разделы портала работают в обычном режиме</p><span class=\"date\">Дата возвращения: 13.01.2027</span></main></body></html>";
-function closeNewYear2027() {
-  const overlay = document.getElementById('newYear2027Overlay');
-  const frame = document.getElementById('newYear2027Frame');
-  if (newYear2027Timer) {
-    clearTimeout(newYear2027Timer);
-    newYear2027Timer = null;
-  }
-  if (overlay) {
-    overlay.classList.add('hidden');
-    overlay.classList.remove('visible');
-    overlay.setAttribute('aria-hidden', 'true');
-  }
-  if (document.body) document.body.classList.remove('new-year-open');
-  if (frame) frame.srcdoc = '';
-}
-function showNewYear2027() {
-  const overlay = document.getElementById('newYear2027Overlay');
-  const frame = document.getElementById('newYear2027Frame');
-  if (!overlay || !frame) return;
-  closeNewYear2027();
-  frame.srcdoc = demo2027Document;
-  overlay.classList.remove('hidden');
-  overlay.classList.add('visible');
-  overlay.setAttribute('aria-hidden', 'false');
-  if (document.body) document.body.classList.add('new-year-open');
-  const closeButton = overlay.querySelector('.new-year-close');
-  if (closeButton) closeButton.focus();
-  newYear2027Timer = setTimeout(closeNewYear2027, 5000);
-}
-function handleDemoLogin(event) {
-  event.preventDefault();
-  const loginInput = document.getElementById('login');
-  const passwordInput = document.getElementById('password');
-  if (loginInput) loginInput.value = '';
-  if (passwordInput) passwordInput.value = '';
-  showNewYear2027();
-}
-function togglePassword() {
-  const passwordInput = document.getElementById('password');
-  if (passwordInput) passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
-}
-function hideHints() {
-  const hints = document.getElementById('hintsTicker');
-  if (hints) hints.style.display = 'none';
-}
-function showDemoMessage(message) {
-  const messageElement = document.getElementById('demoMessage');
-  if (messageElement) messageElement.textContent = message;
-}
-function forgotPassword() {
-  showDemoMessage('В демо восстановление пароля не подключено. Реальные данные не отправляются.');
-}
-function openAIChat() {
-  showDemoMessage('В демо помощник не подключён. Это только проверка экрана входа и новогоднего окна.');
-}
-function updateDemoThemeUI() {
-  const light = document.body.classList.contains('light');
-  const sun = document.getElementById('themeIconSun');
-  const moon = document.getElementById('themeIconMoon');
-  if (sun) sun.classList.toggle('hidden', light);
-  if (moon) moon.classList.toggle('hidden', !light);
-  const button = document.getElementById('themeToggle');
-  if (button) button.setAttribute('aria-label', light ? 'Включить тёмную тему' : 'Включить светлую тему');
-}
-function toggleTheme() {
-  const light = !document.body.classList.contains('light');
-  document.body.classList.toggle('light', light);
-  document.documentElement.style.colorScheme = light ? 'light' : 'dark';
-  updateDemoThemeUI();
-}
-function updateDemoAnimationUI() {
-  const enabled = !document.body.classList.contains('no-anim');
-  const iconOn = document.getElementById('animIconOn');
-  const iconOff = document.getElementById('animIconOff');
-  if (iconOn) iconOn.classList.toggle('hidden', !enabled);
-  if (iconOff) iconOff.classList.toggle('hidden', enabled);
-}
-function toggleAnimations() {
-  const disabled = !document.body.classList.contains('no-anim');
-  document.body.classList.toggle('no-anim', disabled);
-  updateDemoAnimationUI();
-}
-document.addEventListener('keydown', function (event) {
-  const overlay = document.getElementById('newYear2027Overlay');
-  if (event.key === 'Escape' && overlay && overlay.classList.contains('visible')) closeNewYear2027();
-});
-updateDemoThemeUI();
-updateDemoAnimationUI();
-setTimeout(showNewYear2027, 1000);
+    let animationsEnabled = true;
+    let particlesRAF = null;
+    let particlesController = null;
+    (function initParticles() {
+      const canvas = document.getElementById('particlesCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      const isMobile = window.matchMedia('(max-width: 640px)').matches;
+      const COUNT = isMobile ? 32 : 55;
+      const LINK_DIST = isMobile ? 100 : 130;
+      const MOUSE_RADIUS = 110;
+      const particles = [];
+      const mouse = { x: -9999, y: -9999 };
+
+      for (let i = 0; i < COUNT; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35,
+          r: Math.random() * 1.2 + 0.4
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+      window.addEventListener('mousemove', e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+      window.addEventListener('mouseleave', () => {
+        mouse.x = -9999;
+        mouse.y = -9999;
+      });
+      window.addEventListener('touchmove', e => {
+        if (e.touches && e.touches[0]) {
+          mouse.x = e.touches[0].clientX;
+          mouse.y = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', () => {
+        mouse.x = -9999;
+        mouse.y = -9999;
+      });
+
+      function particlesTick() {
+        particlesRAF = null;
+        if (!animationsEnabled) return;
+        ctx.clearRect(0, 0, w, h);
+        const light = document.body.classList.contains('light');
+        const particleFill = light ? 'rgba(2, 132, 199, 0.85)' : 'rgba(56, 189, 248, 0.9)';
+        const particleShadow = light ? 'rgba(2, 132, 199, 0.7)' : 'rgba(56, 189, 248, 1)';
+        const linkRGB = light ? '2, 132, 199' : '56, 189, 248';
+        const mouseLinkRGB = light ? '14, 165, 233' : '34, 211, 238';
+
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > w) {
+            p.vx *= -1;
+            p.x = Math.max(0, Math.min(w, p.x));
+          }
+          if (p.y < 0 || p.y > h) {
+            p.vy *= -1;
+            p.y = Math.max(0, Math.min(h, p.y));
+          }
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < MOUSE_RADIUS * MOUSE_RADIUS && d2 > 0.01) {
+            const d = Math.sqrt(d2);
+            const force = (MOUSE_RADIUS - d) / MOUSE_RADIUS;
+            p.x += (dx / d) * force * 1.2;
+            p.y += (dy / d) * force * 1.2;
+          }
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          const pi = particles[i];
+          for (let j = i + 1; j < particles.length; j++) {
+            const pj = particles[j];
+            const dx = pi.x - pj.x;
+            const dy = pi.y - pj.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < LINK_DIST * LINK_DIST) {
+              const d = Math.sqrt(d2);
+              const a = (1 - d / LINK_DIST) * 0.35;
+              ctx.strokeStyle = `rgba(${linkRGB}, ${a})`;
+              ctx.lineWidth = 0.6;
+              ctx.beginPath();
+              ctx.moveTo(pi.x, pi.y);
+              ctx.lineTo(pj.x, pj.y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        for (const p of particles) {
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < LINK_DIST * LINK_DIST) {
+            const d = Math.sqrt(d2);
+            const a = (1 - d / LINK_DIST) * 0.55;
+            ctx.strokeStyle = `rgba(${mouseLinkRGB}, ${a})`;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+          }
+        }
+
+        ctx.shadowColor = particleShadow;
+        ctx.shadowBlur = light ? 5 : 8;
+        ctx.fillStyle = particleFill;
+        for (const p of particles) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        particlesRAF = requestAnimationFrame(particlesTick);
+      }
+
+      particlesController = {
+        start: function () {
+          if (!animationsEnabled || particlesRAF !== null) return;
+          particlesRAF = requestAnimationFrame(particlesTick);
+        },
+        stop: function () {
+          if (particlesRAF !== null) cancelAnimationFrame(particlesRAF);
+          particlesRAF = null;
+        }
+      };
+    })();
+
+    (function initCursor() {
+      if (!window.matchMedia('(pointer: fine)').matches) return;
+      const ring = document.getElementById('cursorRing');
+      const dot = document.getElementById('cursorDot');
+      if (!ring || !dot) return;
+
+      document.addEventListener('mousemove', e => {
+        if (!animationsEnabled) return;
+        const x = e.clientX;
+        const y = e.clientY;
+        dot.style.transform = `translate(${x - 3}px, ${y - 3}px)`;
+        ring.style.transform = `translate(${x - 18}px, ${y - 18}px)`;
+      });
+      document.addEventListener('mouseover', e => {
+        const target = e.target.closest('button, a, input, label, .hover-target');
+        if (target) ring.classList.add('hovered');
+        else ring.classList.remove('hovered');
+      });
+      document.addEventListener('mouseleave', () => {
+        ring.style.opacity = '0';
+        dot.style.opacity = '0';
+      });
+      document.addEventListener('mouseenter', () => {
+        ring.style.opacity = '1';
+        dot.style.opacity = '1';
+      });
+    })();
+
+    let newYear2027Timer = null;
+    let newYear2027AssemblyRAF = null;
+    let newYear2027AssemblyToken = 0;
+
+    function newYear2027AnimationsDisabled() {
+      if (typeof animationsEnabled !== 'undefined' && !animationsEnabled) return true;
+      if (document.body && document.body.classList.contains('no-anim')) return true;
+      try {
+        return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function cancelNewYear2027Assembly() {
+      newYear2027AssemblyToken += 1;
+      if (newYear2027AssemblyRAF !== null) {
+        cancelAnimationFrame(newYear2027AssemblyRAF);
+        newYear2027AssemblyRAF = null;
+      }
+    }
+
+    function finishNewYear2027Assembly() {
+      const overlay = document.getElementById('newYear2027Overlay');
+      if (!overlay || !overlay.classList.contains('visible')) return;
+      cancelNewYear2027Assembly();
+      overlay.classList.remove('assembling');
+      overlay.classList.add('assembled');
+      const closeButton = overlay.querySelector('.new-year-close');
+      if (closeButton) closeButton.focus();
+      if (newYear2027Timer !== null) clearTimeout(newYear2027Timer);
+      newYear2027Timer = setTimeout(closeNewYear2027, 5000);
+    }
+
+    function startNewYear2027Assembly() {
+      const overlay = document.getElementById('newYear2027Overlay');
+      const canvas = document.getElementById('newYear2027Fx');
+      const dialog = overlay ? overlay.querySelector('.new-year-dialog') : null;
+      if (!overlay || !canvas || !dialog || newYear2027AnimationsDisabled() || typeof requestAnimationFrame !== 'function') {
+        finishNewYear2027Assembly();
+        return;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        finishNewYear2027Assembly();
+        return;
+      }
+      cancelNewYear2027Assembly();
+      const token = newYear2027AssemblyToken;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      if (ctx.setTransform) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const rect = dialog.getBoundingClientRect();
+      const left = rect.left - 14;
+      const top = rect.top - 14;
+      const right = rect.left + rect.width + 14;
+      const bottom = rect.top + rect.height + 14;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const radius = Math.max(70, Math.min(rect.width, rect.height) * 0.26);
+
+      function polygon(sides, rotation, rx, ry, perEdge) {
+        const vertices = [];
+        for (let i = 0; i < sides; i++) {
+          const angle = rotation + i * Math.PI * 2 / sides;
+          vertices.push({ x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry });
+        }
+        const points = [];
+        for (let i = 0; i < vertices.length; i++) {
+          const a = vertices[i];
+          const b = vertices[(i + 1) % vertices.length];
+          for (let j = 0; j < perEdge; j++) {
+            const t = j / perEdge;
+            points.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+          }
+        }
+        return points;
+      }
+
+      function line(x1, y1, x2, y2, count) {
+        const points = [];
+        for (let i = 0; i < count; i++) {
+          const t = i / (count - 1);
+          points.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
+        }
+        return points;
+      }
+
+      const frame = line(left, top, right, top, 12)
+        .concat(line(right, top, right, bottom, 12))
+        .concat(line(right, bottom, left, bottom, 12))
+        .concat(line(left, bottom, left, top, 12));
+      const triangle = polygon(3, -Math.PI / 2, radius, radius, 5);
+      const square = polygon(4, Math.PI / 4, radius * 0.72, radius * 0.72, 5);
+      const hexagon = polygon(6, 0, radius * 1.15, radius * 0.78, 4);
+      const circle = [];
+      for (let i = 0; i < 36; i++) {
+        const angle = i * Math.PI * 2 / 36;
+        circle.push({ x: cx + Math.cos(angle) * radius * 1.35, y: cy + Math.sin(angle) * radius * 0.9 });
+      }
+      const shapes = [frame, triangle, square, hexagon, circle];
+      const targets = [];
+      shapes.forEach(shape => {
+        for (let i = 0; i < shape.length; i += 3) targets.push(shape[i]);
+      });
+      const particles = targets.map(target => ({
+        sx: Math.random() * width,
+        sy: Math.random() * height,
+        tx: target.x,
+        ty: target.y,
+        x: 0,
+        y: 0,
+        delay: Math.random() * 0.25,
+        size: 1 + Math.random() * 1.8,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      function drawShape(shape, alpha, rgb) {
+        if (!shape.length) return;
+        ctx.beginPath();
+        ctx.moveTo(shape[0].x, shape[0].y);
+        for (let i = 1; i < shape.length; i++) ctx.lineTo(shape[i].x, shape[i].y);
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(' + rgb + ', ' + alpha + ')';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      let startedAt = null;
+      function draw(now) {
+        if (token !== newYear2027AssemblyToken) return;
+        if (newYear2027AnimationsDisabled()) {
+          finishNewYear2027Assembly();
+          return;
+        }
+        const time = typeof now === 'number' ? now : Date.now();
+        if (startedAt === null) startedAt = time;
+        const progress = Math.min(1, Math.max(0, (time - startedAt) / 1200));
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const light = document.body.classList.contains('light');
+        const rgb = light ? '2, 132, 199' : '56, 189, 248';
+        ctx.clearRect(0, 0, width, height);
+        shapes.forEach(shape => drawShape(shape, 0.06 + eased * 0.32, rgb));
+        particles.forEach(p => {
+          const local = Math.max(0, Math.min(1, (progress - p.delay) / (1 - p.delay)));
+          const e = 1 - Math.pow(1 - local, 3);
+          p.x = p.sx + (p.tx - p.sx) * e + Math.sin(progress * Math.PI * 2 + p.phase) * 18 * (1 - e);
+          p.y = p.sy + (p.ty - p.sy) * e + Math.cos(progress * Math.PI * 2 + p.phase) * 18 * (1 - e);
+        });
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const a = particles[i];
+            const b = particles[j];
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 130 * 130) {
+              const distance = Math.sqrt(d2);
+              ctx.strokeStyle = 'rgba(' + rgb + ', ' + ((1 - distance / 130) * 0.25 * progress) + ')';
+              ctx.lineWidth = 0.6;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.shadowColor = light ? 'rgba(2, 132, 199, 0.7)' : 'rgba(56, 189, 248, 1)';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = light ? 'rgba(2, 132, 199, 0.9)' : 'rgba(56, 189, 248, 0.95)';
+        particles.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.shadowBlur = 0;
+        if (progress < 1) {
+          newYear2027AssemblyRAF = requestAnimationFrame(draw);
+        } else {
+          finishNewYear2027Assembly();
+        }
+      }
+      newYear2027AssemblyRAF = requestAnimationFrame(draw);
+    }
+
+    function closeNewYear2027() {
+      cancelNewYear2027Assembly();
+      if (newYear2027Timer !== null) {
+        clearTimeout(newYear2027Timer);
+        newYear2027Timer = null;
+      }
+      const overlay = document.getElementById('newYear2027Overlay');
+      const frame = document.getElementById('newYear2027Frame');
+      const fx = document.getElementById('newYear2027Fx');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('visible', 'assembling', 'assembled');
+        overlay.setAttribute('aria-hidden', 'true');
+      }
+      if (document.body) document.body.classList.remove('new-year-open');
+      if (frame) {
+        frame.removeAttribute('srcdoc');
+        frame.src = 'about:blank';
+      }
+      if (fx) {
+        const ctx = fx.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, fx.width, fx.height);
+      }
+    }
+    function showNewYear2027() {
+      const overlay = document.getElementById('newYear2027Overlay');
+      const frame = document.getElementById('newYear2027Frame');
+      if (!overlay || !frame) return;
+      closeNewYear2027();
+      frame.removeAttribute('src');
+      frame.srcdoc = frame.getAttribute('data-srcdoc') || '';
+      overlay.classList.remove('hidden', 'assembled');
+      overlay.classList.add('visible', 'assembling');
+      overlay.setAttribute('aria-hidden', 'false');
+      if (document.body) document.body.classList.add('new-year-open');
+      try {
+        startNewYear2027Assembly();
+      } catch (e) {
+        finishNewYear2027Assembly();
+      }
+    }
+    function handleDemoLogin(event) {
+      event.preventDefault();
+      const loginInput = document.getElementById('login');
+      const passwordInput = document.getElementById('password');
+      if (loginInput) loginInput.value = '';
+      if (passwordInput) passwordInput.value = '';
+      showNewYear2027();
+    }
+    function togglePassword() {
+      const passwordInput = document.getElementById('password');
+      if (passwordInput) passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+    }
+    function hideHints() {
+      const hints = document.getElementById('hintsTicker');
+      if (hints) hints.style.display = 'none';
+    }
+    function showDemoMessage(message) {
+      const messageElement = document.getElementById('demoMessage');
+      if (messageElement) messageElement.textContent = message;
+    }
+    function forgotPassword() {
+      showDemoMessage('В демо восстановление пароля не подключено. Реальные данные не отправляются.');
+    }
+    function openAIChat() {
+      showDemoMessage('В демо помощник не подключён. Это только проверка экрана входа и новогоднего окна.');
+    }
+    function updateDemoThemeUI() {
+      const light = document.body.classList.contains('light');
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      const button = document.getElementById('themeToggle');
+      if (sun) sun.classList.toggle('hidden', light);
+      if (moon) moon.classList.toggle('hidden', !light);
+      if (button) button.setAttribute('aria-label', light ? 'Включить тёмную тему' : 'Включить светлую тему');
+    }
+    function toggleTheme() {
+      const light = !document.body.classList.contains('light');
+      document.body.classList.toggle('light', light);
+      document.documentElement.style.colorScheme = light ? 'light' : 'dark';
+      updateDemoThemeUI();
+    }
+    function updateDemoAnimationUI() {
+      const enabled = !document.body.classList.contains('no-anim');
+      animationsEnabled = enabled;
+      const iconOn = document.getElementById('animIconOn');
+      const iconOff = document.getElementById('animIconOff');
+      let finePointer = false;
+      try {
+        finePointer = window.matchMedia('(pointer: fine)').matches;
+      } catch (e) {}
+      if (iconOn) iconOn.classList.toggle('hidden', !enabled);
+      if (iconOff) iconOff.classList.toggle('hidden', enabled);
+      document.body.classList.toggle('has-custom-cursor', enabled && finePointer);
+      if (particlesController) {
+        if (enabled) particlesController.start();
+        else particlesController.stop();
+      }
+    }
+    function toggleAnimations() {
+      const enabling = document.body.classList.contains('no-anim');
+      document.body.classList.toggle('no-anim', !enabling);
+      updateDemoAnimationUI();
+      const overlay = document.getElementById('newYear2027Overlay');
+      if (!animationsEnabled && overlay && overlay.classList.contains('assembling')) finishNewYear2027Assembly();
+    }
+    document.addEventListener('keydown', function (event) {
+      const overlay = document.getElementById('newYear2027Overlay');
+      if (event.key === 'Escape' && overlay && overlay.classList.contains('visible')) closeNewYear2027();
+    });
+    updateDemoThemeUI();
+    updateDemoAnimationUI();
   </script>
 </body>
 </html>
