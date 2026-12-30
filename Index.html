@@ -1056,6 +1056,8 @@
     let newYear2027Timer = null;
     let newYear2027AssemblyRAF = null;
     let newYear2027AssemblyToken = 0;
+    const NEW_YEAR_2027_ASSEMBLY_MS = 4000;
+    const NEW_YEAR_2027_HOLD_MS = 1200;
 
     function newYear2027AnimationsDisabled() {
       if (typeof animationsEnabled !== 'undefined' && !animationsEnabled) return true;
@@ -1111,82 +1113,78 @@
       canvas.style.height = height + 'px';
       if (ctx.setTransform) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const rect = dialog.getBoundingClientRect();
-      const left = rect.left - 14;
-      const top = rect.top - 14;
-      const right = rect.left + rect.width + 14;
-      const bottom = rect.top + rect.height + 14;
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const radius = Math.max(70, Math.min(rect.width, rect.height) * 0.26);
+      const availableWidth = Math.max(1, rect.width * 0.82);
+      const availableHeight = Math.max(1, rect.height * 0.48);
+      const digitHeight = Math.min(200, availableHeight, availableWidth * 0.42);
+      const digitWidth = digitHeight * 0.56;
+      const digitGap = digitWidth * 0.32;
+      const totalWidth = digitWidth * 4 + digitGap * 3;
+      const scale = Math.min(1, availableWidth / totalWidth);
+      const w = digitWidth * scale;
+      const h = digitHeight * scale;
+      const gap = digitGap * scale;
+      const startX = cx - (w * 4 + gap * 3) / 2;
+      const top = cy - h / 2;
+      const digitPaths = {
+        '2': [[0.08, 0.18], [0.22, 0.02], [0.78, 0.02], [0.92, 0.18], [0.92, 0.36], [0.08, 0.82], [0.08, 0.98], [0.92, 0.98]],
+        '0': [[0.22, 0.02], [0.78, 0.02], [0.92, 0.18], [0.92, 0.82], [0.78, 0.98], [0.22, 0.98], [0.08, 0.82], [0.08, 0.18], [0.22, 0.02]],
+        '7': [[0.08, 0.02], [0.92, 0.02], [0.35, 0.98]]
+      };
+      const strokes = [];
+      const particles = [];
 
-      function polygon(sides, rotation, rx, ry, perEdge) {
-        const vertices = [];
-        for (let i = 0; i < sides; i++) {
-          const angle = rotation + i * Math.PI * 2 / sides;
-          vertices.push({ x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry });
-        }
-        const points = [];
-        for (let i = 0; i < vertices.length; i++) {
-          const a = vertices[i];
-          const b = vertices[(i + 1) % vertices.length];
-          for (let j = 0; j < perEdge; j++) {
-            const t = j / perEdge;
-            points.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      function addParticle(targetX, targetY, stroke) {
+        const particle = {
+          sx: Math.random() * width,
+          sy: Math.random() * height,
+          tx: targetX,
+          ty: targetY,
+          x: 0,
+          y: 0,
+          delay: Math.random() * 0.35,
+          size: 1.2 + Math.random() * 1.8,
+          phase: Math.random() * Math.PI * 2
+        };
+        stroke.push(particle);
+        particles.push(particle);
+      }
+
+      function addDigit(digit, digitIndex) {
+        const path = digitPaths[digit];
+        const x = startX + digitIndex * (w + gap);
+        const stroke = [];
+        path.forEach((point, pointIndex) => {
+          const targetX = x + point[0] * w;
+          const targetY = top + point[1] * h;
+          if (pointIndex === 0) {
+            addParticle(targetX, targetY, stroke);
+            return;
           }
-        }
-        return points;
+          const previous = path[pointIndex - 1];
+          const previousX = x + previous[0] * w;
+          const previousY = top + previous[1] * h;
+          const dx = targetX - previousX;
+          const dy = targetY - previousY;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          const count = Math.max(2, Math.ceil(distance / 14));
+          for (let i = 1; i <= count; i++) {
+            const t = i / count;
+            addParticle(previousX + dx * t, previousY + dy * t, stroke);
+          }
+        });
+        strokes.push(stroke);
       }
 
-      function line(x1, y1, x2, y2, count) {
-        const points = [];
-        for (let i = 0; i < count; i++) {
-          const t = i / (count - 1);
-          points.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
-        }
-        return points;
-      }
+      '2027'.split('').forEach((digit, digitIndex) => addDigit(digit, digitIndex));
 
-      const frame = line(left, top, right, top, 12)
-        .concat(line(right, top, right, bottom, 12))
-        .concat(line(right, bottom, left, bottom, 12))
-        .concat(line(left, bottom, left, top, 12));
-      const triangle = polygon(3, -Math.PI / 2, radius, radius, 5);
-      const square = polygon(4, Math.PI / 4, radius * 0.72, radius * 0.72, 5);
-      const hexagon = polygon(6, 0, radius * 1.15, radius * 0.78, 4);
-      const circle = [];
-      for (let i = 0; i < 36; i++) {
-        const angle = i * Math.PI * 2 / 36;
-        circle.push({ x: cx + Math.cos(angle) * radius * 1.35, y: cy + Math.sin(angle) * radius * 0.9 });
-      }
-      const shapes = [frame, triangle, square, hexagon, circle];
-      const targets = [];
-      shapes.forEach(shape => {
-        for (let i = 0; i < shape.length; i += 3) targets.push(shape[i]);
-      });
-      const particles = targets.map(target => ({
-        sx: Math.random() * width,
-        sy: Math.random() * height,
-        tx: target.x,
-        ty: target.y,
-        x: 0,
-        y: 0,
-        delay: Math.random() * 0.25,
-        size: 1 + Math.random() * 1.8,
-        phase: Math.random() * Math.PI * 2
-      }));
-
-      function drawShape(shape, alpha, rgb) {
-        if (!shape.length) return;
-        ctx.beginPath();
-        ctx.moveTo(shape[0].x, shape[0].y);
-        for (let i = 1; i < shape.length; i++) ctx.lineTo(shape[i].x, shape[i].y);
-        ctx.closePath();
-        ctx.strokeStyle = 'rgba(' + rgb + ', ' + alpha + ')';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      function ease(value) {
+        return value < 0.5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2;
       }
 
       let startedAt = null;
+      let holdStartedAt = null;
       function draw(now) {
         if (token !== newYear2027AssemblyToken) return;
         if (newYear2027AnimationsDisabled()) {
@@ -1195,36 +1193,32 @@
         }
         const time = typeof now === 'number' ? now : Date.now();
         if (startedAt === null) startedAt = time;
-        const progress = Math.min(1, Math.max(0, (time - startedAt) / 1200));
-        const eased = 1 - Math.pow(1 - progress, 3);
+        const progress = Math.min(1, Math.max(0, (time - startedAt) / NEW_YEAR_2027_ASSEMBLY_MS));
+        const eased = ease(progress);
         const light = document.body.classList.contains('light');
         const rgb = light ? '2, 132, 199' : '56, 189, 248';
         ctx.clearRect(0, 0, width, height);
-        shapes.forEach(shape => drawShape(shape, 0.06 + eased * 0.32, rgb));
         particles.forEach(p => {
           const local = Math.max(0, Math.min(1, (progress - p.delay) / (1 - p.delay)));
-          const e = 1 - Math.pow(1 - local, 3);
-          p.x = p.sx + (p.tx - p.sx) * e + Math.sin(progress * Math.PI * 2 + p.phase) * 18 * (1 - e);
-          p.y = p.sy + (p.ty - p.sy) * e + Math.cos(progress * Math.PI * 2 + p.phase) * 18 * (1 - e);
+          const e = ease(local);
+          p.x = p.sx + (p.tx - p.sx) * e + Math.sin(progress * Math.PI * 4 + p.phase) * 26 * (1 - e);
+          p.y = p.sy + (p.ty - p.sy) * e + Math.cos(progress * Math.PI * 4 + p.phase) * 26 * (1 - e);
         });
-        for (let i = 0; i < particles.length; i++) {
-          for (let j = i + 1; j < particles.length; j++) {
-            const a = particles[i];
-            const b = particles[j];
-            const dx = a.x - b.x;
-            const dy = a.y - b.y;
-            const d2 = dx * dx + dy * dy;
-            if (d2 < 130 * 130) {
-              const distance = Math.sqrt(d2);
-              ctx.strokeStyle = 'rgba(' + rgb + ', ' + ((1 - distance / 130) * 0.25 * progress) + ')';
-              ctx.lineWidth = 0.6;
-              ctx.beginPath();
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(b.x, b.y);
-              ctx.stroke();
-            }
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        strokes.forEach(stroke => {
+          for (let i = 1; i < stroke.length; i++) {
+            const a = stroke[i - 1];
+            const b = stroke[i];
+            ctx.strokeStyle = 'rgba(' + rgb + ', ' + (0.03 + eased * 0.65) + ')';
+            ctx.lineWidth = 1 + eased * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
           }
-        }
+        });
+        ctx.globalAlpha = 0.35 + eased * 0.65;
         ctx.shadowColor = light ? 'rgba(2, 132, 199, 0.7)' : 'rgba(56, 189, 248, 1)';
         ctx.shadowBlur = 8;
         ctx.fillStyle = light ? 'rgba(2, 132, 199, 0.9)' : 'rgba(56, 189, 248, 0.95)';
@@ -1234,7 +1228,13 @@
           ctx.fill();
         });
         ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
         if (progress < 1) {
+          newYear2027AssemblyRAF = requestAnimationFrame(draw);
+          return;
+        }
+        if (holdStartedAt === null) holdStartedAt = time;
+        if (time - holdStartedAt < NEW_YEAR_2027_HOLD_MS) {
           newYear2027AssemblyRAF = requestAnimationFrame(draw);
         } else {
           finishNewYear2027Assembly();
