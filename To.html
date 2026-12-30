@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Проверка ТО | Сервисный калькулятор</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-hover: #f8fafc;
+      --bg-input: #f8fafc;
+      --bg-info: #f0f9ff;
+      --bg-warning: #fffbeb;
+      --border: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #3b82f6;
+      --accent-soft: #dbeafe;
+      --accent-hover: #2563eb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --info: #0891b2;
+      --info-bg: #ecfeff;
+      --info-border: #a5f3fc;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow: 0 2px 8px rgba(0,0,0,0.06);
+      --shadow-lg: 0 8px 24px rgba(0,0,0,0.08);
+      --shadow-xl: 0 16px 36px rgba(0,0,0,0.1);
+      --radius-sm: 8px;
+      --radius: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --radius-xl: 22px;
+      --radius-pill: 40px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      --transition-fast: 0.15s ease;
+      --transition: 0.2s ease;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-page: #0f172a;
+        --bg-card: #1e293b;
+        --bg-hover: #2d3a4f;
+        --bg-input: #334155;
+        --bg-info: #0c2d48;
+        --bg-warning: #422006;
+        --border: #334155;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --accent: #60a5fa;
+        --accent-soft: #1e3a5f;
+        --accent-hover: #3b82f6;
+        --danger: #f87171;
+        --danger-bg: #451a1a;
+        --danger-border: #7f1d1d;
+        --warning: #fbbf24;
+        --warning-bg: #422006;
+        --warning-border: #78350f;
+        --success: #34d399;
+        --success-bg: #064e3b;
+        --success-border: #065f46;
+        --info: #22d3ee;
+        --info-bg: #0c343d;
+        --info-border: #155e75;
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      margin: 0;
+      position: relative;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 1200px;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xl);
+      border: 1px solid var(--border);
+      margin-top: 6px;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .calc-left {
+      flex: 1 1 500px;
+      min-width: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .calc-right {
+      flex: 1 1 400px;
+      min-width: 0;
+      background: var(--bg-hover);
+      border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+      display: flex;
+      flex-direction: column;
+      max-height: 80vh;
+    }
+
+    @media (max-width: 900px) {
+      .calculator { flex-direction: column; }
+      .calc-left { border-right: none; border-bottom: 1px solid var(--border); }
+      .calc-right { border-radius: 0 0 var(--radius-lg) var(--radius-lg); max-height: 50vh; }
+    }
+
+    .calc-header {
+      padding: 16px 20px 0;
+      text-align: center;
+    }
+
+    .calc-header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      margin: 0;
+    }
+
+    .calc-header .subtitle {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .calc-body {
+      padding: 14px 20px 6px;
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .field-label svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      color: var(--text-muted);
+    }
+
+    .custom-select {
+      position: relative;
+    }
+
+    .custom-select-trigger {
+      width: 100%;
+      height: 42px;
+      padding: 0 36px 0 14px;
+      font-size: 0.85rem;
+      font-family: var(--font);
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      transition: all var(--transition-fast);
+      position: relative;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .custom-select-trigger:after {
+      content: '';
+      position: absolute;
+      right: 12px;
+      width: 14px;
+      height: 14px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      transition: transform var(--transition-fast);
+    }
+
+    .custom-select.open .custom-select-trigger {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--bg-card);
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+
+    .custom-select.open .custom-select-trigger:after {
+      transform: rotate(180deg);
+    }
+
+    .custom-select-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 99999 !important;
+      pointer-events: auto;
+    }
+
+    .custom-select.open .custom-select-overlay {
+      display: block;
+    }
+
+    .custom-select-dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 4px;
+      width: 100%;
+      max-height: 280px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--accent);
+      border-radius: var(--radius);
+      z-index: 100000 !important;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
+      flex-direction: column;
+    }
+
+    @media (max-width: 600px) {
+      .custom-select-dropdown {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: calc(100vw - 32px);
+        max-width: 620px;
+        max-height: 80vh;
+      }
+    }
+
+    .custom-select.open .custom-select-dropdown {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .custom-select-search {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      font-size: 0.85rem;
+      font-family: var(--font);
+      background: var(--bg-hover);
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    .custom-select-search:focus {
+      background: var(--bg-card);
+    }
+
+    .custom-select-options {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .custom-select-option {
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .custom-select-option:last-child { border-bottom: none; }
+    .custom-select-option:hover { background: var(--bg-hover); }
+    .custom-select-option.selected { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .custom-select-option.no-results { color: var(--text-muted); cursor: default; text-align: center; font-style: italic; padding: 18px; }
+    .custom-select-option.no-results:hover { background: transparent; }
+
+    .category-hint {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: var(--bg-info);
+      border: 1px solid var(--info-border);
+      border-radius: var(--radius);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .category-hint.visible {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .category-hint svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; color: var(--info); }
+
+    .other-panel {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--bg-warning);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius);
+    }
+
+    .other-panel.visible { display: block; }
+
+    .radio-row { display: flex; gap: 10px; margin-top: 6px; }
+
+    .radio-option {
+      display: flex; align-items: center; gap: 6px;
+      cursor: pointer; font-size: 0.82rem;
+      color: var(--text-primary);
+      user-select: none;
+      padding: 7px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-pill);
+      transition: all var(--transition-fast);
+      background: var(--bg-card);
+      flex: 1; justify-content: center;
+    }
+
+    .radio-option:hover { border-color: var(--accent); }
+    .radio-option input[type="radio"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; margin: 0; flex-shrink: 0; }
+    .radio-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+    .date-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .date-grid { grid-template-columns: 1fr; }
+      .calc-body { padding: 12px 14px 6px; }
+      .calc-header { padding: 14px 14px 0; }
+      .radio-row { flex-direction: column; gap: 6px; }
+      .buttons-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    .date-input-group { display: flex; flex-direction: column; }
+
+    .date-input-group label {
+      font-size: 0.72rem; font-weight: 600;
+      color: var(--text-secondary); margin-bottom: 5px;
+    }
+
+    .date-input {
+      width: 100%; height: 42px;
+      padding: 0 12px;
+      font-size: 0.85rem; font-family: var(--font);
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      outline: none; transition: all var(--transition-fast);
+      cursor: pointer;
+      position: relative;
+      z-index: 3;
+    }
+
+    .date-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--bg-card); }
+    .date-input:disabled { opacity: 0.45; cursor: not-allowed; background: var(--bg-hover); }
+    .date-hint { font-size: 0.66rem; color: var(--text-muted); margin-top: 3px; }
+
+    .toggle-row {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 12px; padding: 8px 12px;
+      background: var(--bg-hover); border-radius: var(--radius);
+    }
+
+    .toggle-switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+    .toggle-slider {
+      position: absolute; cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--border); border-radius: 22px;
+      transition: var(--transition);
+    }
+
+    .toggle-slider::before {
+      content: ''; position: absolute;
+      height: 16px; width: 16px;
+      left: 3px; bottom: 3px;
+      background: white; border-radius: 50%;
+      transition: var(--transition);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+
+    .toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+    .toggle-label { font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; user-select: none; }
+
+    .coffee-block {
+      display: none;
+      background: var(--bg-warning); border: 1px solid var(--warning-border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 12px;
+    }
+
+    .coffee-block.visible { display: block; }
+
+    .coffee-block select {
+      width: 100%; height: 42px;
+      padding: 0 36px 0 12px;
+      font-size: 0.85rem; font-family: var(--font);
+      background: var(--bg-input); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text-primary);
+      outline: none; cursor: pointer;
+      -webkit-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center;
+      background-color: var(--bg-input);
+      position: relative;
+      z-index: 2;
+    }
+
+    .coffee-block select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background-color: var(--bg-card); }
+
+    .coffee-counter { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .coffee-counter > span { font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; flex: 1 1 100%; }
+
+    .counter-box {
+      display: flex; align-items: center;
+      background: var(--bg-card); border: 1.5px solid var(--warning-border);
+      border-radius: var(--radius-pill); overflow: hidden;
+    }
+
+    .counter-btn {
+      width: 32px; height: 32px;
+      background: var(--bg-hover); border: none;
+      font-size: 1rem; font-weight: 600;
+      color: var(--text-secondary); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--transition-fast); user-select: none;
+    }
+
+    .counter-btn:hover:not(:disabled) { background: var(--warning-bg); color: var(--warning); }
+    .counter-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .counter-value { font-weight: 700; font-size: 0.95rem; min-width: 38px; text-align: center; color: var(--text-primary); }
+    .counter-max { margin-left: auto; font-weight: 600; font-size: 0.72rem; background: var(--warning); color: white; padding: 3px 10px; border-radius: var(--radius-pill); }
+
+    .buttons-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .check-btn {
+      width: 100%; height: 44px;
+      background: var(--accent); color: white; border: none;
+      border-radius: var(--radius-pill);
+      font-size: 0.9rem; font-weight: 600; font-family: var(--font);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all var(--transition);
+      box-shadow: 0 4px 12px rgba(59,130,246,0.25);
+      margin-bottom: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .check-btn:hover { background: var(--accent-hover); box-shadow: 0 6px 20px rgba(59,130,246,0.35); transform: translateY(-1px); }
+    .check-btn:active { transform: translateY(0); }
+
+    .reset-btn {
+      width: 100%; height: 44px;
+      background: transparent; color: var(--text-muted); border: 1.5px solid var(--border);
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem; font-weight: 500; font-family: var(--font);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      transition: all var(--transition);
+      margin-bottom: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .reset-btn:hover {
+      background: var(--bg-hover);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .result-panel {
+      display: none;
+      padding: 12px 14px; border-radius: var(--radius);
+      border: 1.5px solid transparent; margin-bottom: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .result-panel.visible { display: flex; align-items: flex-start; gap: 10px; }
+    .result-panel.ok { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+    .result-panel.fail { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+    .result-panel svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+    .result-body { flex: 1; font-size: 0.8rem; line-height: 1.5; }
+    .result-body strong { font-weight: 600; }
+    .result-meta { display: block; margin-top: 3px; font-size: 0.68rem; opacity: 0.7; }
+
+    .calc-footer {
+      padding: 0 20px 12px;
+      text-align: center;
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      width: 100%;
+    }
+
+    .view-contract-btn {
+      width: 100%;
+      height: 40px;
+      background: var(--bg-info);
+      color: var(--info);
+      border: 1.5px solid var(--info-border);
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all var(--transition);
+      margin-bottom: 12px;
+    }
+
+    .view-contract-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Панель с перечнем работ */
+    .service-details-header {
+      padding: 14px 16px 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .service-details-header h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .service-details-header svg {
+      width: 18px;
+      height: 18px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .service-details-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 16px;
+    }
+
+    .service-details-placeholder {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-align: center;
+      padding: 30px 10px;
+      line-height: 1.5;
+    }
+
+    .service-details-placeholder svg {
+      display: block;
+      width: 36px;
+      height: 36px;
+      margin: 0 auto 10px;
+      opacity: 0.4;
+      color: var(--text-muted);
+    }
+
+    .service-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .service-list li {
+      padding: 6px 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      line-height: 1.4;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .service-list li:last-child {
+      border-bottom: none;
+    }
+
+    .service-list li::before {
+      content: '•';
+      color: var(--accent);
+      font-weight: bold;
+      flex-shrink: 0;
+      width: 14px;
+      text-align: center;
+    }
+
+    .service-list .service-sub {
+      padding-left: 20px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      border-bottom: none;
+      padding-top: 2px;
+      padding-bottom: 2px;
+    }
+
+    .service-list .service-sub::before {
+      content: '◦';
+      color: var(--text-muted);
+    }
+
+    .service-note {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: var(--bg-info);
+      border-radius: var(--radius-sm);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    /* Flatpickr overrides with fixed z-index */
+    .flatpickr-calendar {
+      background: var(--bg-card) !important;
+      border: 1.5px solid var(--border) !important;
+      box-shadow: var(--shadow-lg) !important;
+      border-radius: var(--radius-md) !important;
+      z-index: 100001 !important;
+    }
+    .flatpickr-day.selected { background: var(--accent) !important; border-color: var(--accent) !important; color: white !important; }
+    .flatpickr-day.today { border-color: var(--accent) !important; }
+    .flatpickr-day:hover { background: var(--bg-hover) !important; }
+    .flatpickr-months, .flatpickr-weekdays, .flatpickr-weekday, .flatpickr-current-month { background: var(--bg-card) !important; color: var(--text-primary) !important; }
+    .flatpickr-current-month input.cur-year, .flatpickr-current-month .flatpickr-monthDropdown-months { color: var(--text-primary) !important; background: var(--bg-input) !important; }
+    .flatpickr-prev-month, .flatpickr-next-month { fill: var(--text-secondary) !important; }
+    .flatpickr-prev-month:hover svg, .flatpickr-next-month:hover svg { fill: var(--accent) !important; }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 100002;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .modal.show { display: flex; align-items: center; justify-content: center; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-content {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      max-width: 900px;
+      width: 90%;
+      max-height: 90vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-xl);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-hover) 100%);
+    }
+
+    .modal-header h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 28px;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: var(--transition);
+      line-height: 1;
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover { color: var(--danger); transform: scale(1.1); }
+
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-body h3 { font-size: 1.1rem; margin: 24px 0 12px; color: var(--accent); }
+    .modal-body h4 { font-size: 0.95rem; margin: 16px 0 8px; color: var(--text-primary); }
+    .modal-body p { margin-bottom: 12px; font-size: 0.9rem; line-height: 1.55; }
+    .modal-body ul, .modal-body ol { margin-bottom: 12px; padding-left: 28px; }
+    .modal-body li { margin-bottom: 6px; font-size: 0.9rem; }
+    .modal-body .clause { background: var(--bg-hover); border-left: 3px solid var(--accent); padding: 14px 18px; margin: 16px 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 0.9rem; }
+    .modal-body .appendix-box { border: 2px solid var(--accent); border-radius: var(--radius-md); padding: 20px; margin-top: 28px; background: var(--bg-card); }
+    .modal-body .appendix-header { background: var(--accent); color: white; padding: 12px 18px; margin: -20px -20px 20px -20px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; font-weight: bold; }
+    .modal-body .table-responsive { overflow-x: auto; margin: 15px 0; }
+    .modal-body table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .modal-body th { background: var(--accent); color: white; padding: 10px; text-align: left; }
+    .modal-body td { border: 1px solid var(--border); padding: 10px; vertical-align: top; }
+    .modal-body tr:nth-child(even) { background: var(--bg-hover); }
+    .modal-body a {
+      color: var(--accent);
+      text-decoration: underline;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator" role="main">
+
+  <div class="calc-left">
+    <div class="calc-header">
+      <h1>Проверка возможности ТО</h1>
+      <p class="subtitle">Согласно п. 2.1.2 договора "Защита+"</p>
+    </div>
+
+    <div class="calc-body">
+
+      <div class="field-group">
+        <label class="field-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          Категория товара
+        </label>
+
+        <div class="custom-select" id="categorySelect">
+          <div class="custom-select-overlay" id="categoryOverlay" onclick="closeDropdown()"></div>
+
+          <div class="custom-select-trigger" id="categoryTrigger" tabindex="0" onclick="toggleDropdown()">
+            <span class="trigger-text" id="triggerText">— Выберите товар —</span>
+          </div>
+          <div class="custom-select-dropdown" id="categoryDropdown">
+            <input type="text" class="custom-select-search" id="categorySearch" placeholder="🔍 Поиск по названию..." autocomplete="off" oninput="filterCategories(this.value)" onclick="event.stopPropagation()">
+            <div class="custom-select-options" id="categoryOptions"></div>
+          </div>
+        </div>
+
+        <div class="category-hint" id="categoryHint"></div>
+
+        <div class="other-panel" id="otherPanel">
+          <label class="field-label">Интервал ТО по договору</label>
+          <div class="radio-row">
+            <label class="radio-option">
+              <input type="radio" name="otherInterval" value="6" checked onchange="hideResult()"> 6 мес.
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="otherInterval" value="12" onchange="hideResult()"> 12 мес.
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="date-grid">
+        <div class="date-input-group">
+          <label for="purchaseDate">Дата покупки</label>
+          <input type="text" id="purchaseDate" class="date-input" placeholder="ДД.ММ.ГГГГ" autocomplete="off" onchange="hideResult()">
+          <span class="date-hint" id="purchaseHint"></span>
+        </div>
+
+        <div class="date-input-group" id="lastServiceGroup">
+          <label for="lastServiceDate">Дата последнего ТО</label>
+          <input type="text" id="lastServiceDate" class="date-input" placeholder="ДД.ММ.ГГГГ" disabled autocomplete="off" onchange="hideResult()">
+          <span class="date-hint">опционально</span>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <label class="toggle-switch" for="hasServiceToggle">
+          <input type="checkbox" id="hasServiceToggle" onchange="toggleServiceDate(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+        <label class="toggle-label" for="hasServiceToggle">Уже проводилось ТО</label>
+      </div>
+
+      <div class="coffee-block" id="coffeeBlock">
+        <div class="field-group" style="margin-bottom:0;">
+          <label class="field-label" for="coffeeProgram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+              <path d="M18 8h1a4 4 0 110 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/>
+              <line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>
+            </svg>
+            Программа защиты
+          </label>
+          <select id="coffeeProgram" onchange="updateCoffeeUI(); hideResult();">
+            <option value="1">Защита + 1 (не более 1 ТО)</option>
+            <option value="2" selected>Защита + 2 (не более 2 ТО)</option>
+            <option value="3">Защита + 3 (не более 3 ТО)</option>
+          </select>
+        </div>
+        <div class="coffee-counter">
+          <span>Проведено ТО:</span>
+          <div class="counter-box">
+            <button type="button" class="counter-btn" id="decCoffee" disabled onclick="changeCoffee(-1)">−</button>
+            <output class="counter-value" id="coffeeCount">0</output>
+            <button type="button" class="counter-btn" id="incCoffee" onclick="changeCoffee(1)">+</button>
+          </div>
+          <span class="counter-max" id="coffeeLimit">макс. 2</span>
+        </div>
+      </div>
+
+      <div class="buttons-row">
+        <button class="check-btn" id="checkBtn" type="button" onclick="doCheck()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          Проверить доступность
+        </button>
+
+        <button class="reset-btn" type="button" onclick="resetAll()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+          </svg>
+          Сброс
+        </button>
+      </div>
+
+      <button class="view-contract-btn" id="viewContractBtn" type="button" onclick="openContractModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+        Просмотр договора «Защита+»
+      </button>
+
+      <div class="result-panel" id="resultPanel"></div>
+
+    </div>
+  </div>
+
+  <div class="calc-right" id="serviceDetailsPanel">
+    <div class="service-details-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+      <h2>ТО</h2>
+      <div class="calc-footer" style="padding:0; text-align:right; margin-left:auto;">Перечень по работам в рамках ТО носит справочный характер</div>
+    </div>
+    <div class="service-details-body" id="serviceDetailsBody">
+      <div class="service-details-placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        Выберите категорию товара, чтобы увидеть перечень работ по техническому обслуживанию согласно Приложению 2 к Договору.
+      </div>
+    </div>
+  </div>
+
+  <div class="calc-footer">
+    Расчёт согласно п. 2.1.2 договора носит справочный характер. Актуальный список сроков и категорий смотрите в текущей версии договора на сайте 5element.by.
+  </div>
+
+</div>
+
+<div class="modal" id="contractModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>ДОГОВОР по Программе «Защита+»</h2>
+      <button class="modal-close" id="closeModal" onclick="closeContractModal()">×</button>
+    </div>
+    <div class="modal-body" id="contractContent">
+      <!-- Контент будет загружен скриптом -->
+      <div style="text-align:center; padding:40px;">Загрузка условий договора...</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/ru.js"></script>
+
+<script>
+// ===== СТРОГО ПО ДОГОВОРУ 2.1.2 =====
+var CATEGORIES = [
+  // 12 МЕСЯЦЕВ (часть 1 п. 2.1.2)
+  { name: 'Телевизоры', interval: 12 },
+  { name: 'Мониторы', interval: 12 },
+  { name: 'Консоль стационарная', interval: 12 },
+  { name: 'Ноутбуки', interval: 12 },
+  { name: 'Компьютеры', interval: 12 },
+  { name: 'Холодильники', interval: 12 },
+  { name: 'Морозильники', interval: 12 },
+  { name: 'Водонагреватели', interval: 12 },
+  { name: 'Лари', interval: 12 },
+  { name: 'Электроплиты', interval: 12 },
+  { name: 'Духовые шкафы', interval: 12 },
+  { name: 'Встраиваемые печи-СВЧ', interval: 12 },
+  { name: 'Электрические варочные поверхности', interval: 12 },
+  { name: 'Швейные машины и оверлоки', interval: 12 },
+
+  // 6 МЕСЯЦЕВ (часть 2 п. 2.1.2) — полный список ПРС
+  { name: 'GPS-навигаторы', interval: 6 },
+  { name: 'Автомагнитолы', interval: 6 },
+  ///{ name: 'Аксессуары для игровой консоли', interval: 6 },
+{ name: 'Телевизоры плазменные', interval: 12 },
+  { name: 'Встраиваемые стиральные машины', interval: 6 },
+  { name: 'Плиты с посудомоечной машиной', interval: 6 },
+  { name: 'Встраиваемые морозильники', interval: 12 },
+  { name: 'Встраиваемые холодильники', interval: 12 },
+  { name: 'Эспрессо кофеварки', interval: 6 },
+  { name: 'Вертикальные пылесосы', interval: 6 },
+  { name: 'Наборы для укладки волос', interval: 6 },
+  { name: 'Кондиционеры (мобильные и др.)', interval: 6 },
+  { name: 'Сауны для лица', interval: 6 },
+  { name: 'Весы дорожные', interval: 6 },
+  { name: 'Кухонные весы', interval: 6 },
+  { name: 'Маринаторы', interval: 6 },
+  { name: 'Вспениватели молока', interval: 6 },
+  { name: 'Попкорницы', interval: 6 },
+  { name: 'Ветчинницы', interval: 6 },
+  { name: 'Стерелизаторы', interval: 6 },
+  { name: 'Видеокамеры', interval: 6 },
+  { name: 'Точильные станки', interval: 6 },
+  { name: 'Отбойные молотки', interval: 6 },
+  { name: 'Станки обрабатывающие', interval: 6 },
+  { name: 'Тали, тельферы', interval: 6 },
+  { name: 'Аэраторы, вертикуттеры, скарификаторы', interval: 6 },
+  { name: 'Воздуходувки, пылесосы садовые', interval: 6 },
+    { name: 'Шуруповерты, пневмодрели', interval: 6 },
+  { name: 'Акустические системы', interval: 6 },
+  { name: 'Акустические системы Hi-Fi', interval: 6 },
+  { name: 'Аэрогрили', interval: 6 },
+  { name: 'Беспроводные акустические системы Yandex', interval: 6 },
+  { name: 'Блендеры', interval: 6 },
+  { name: 'Блинницы', interval: 6 },
+  { name: 'Бороздоделы, штроборезы', interval: 6 },
+  { name: 'Бутербродницы', interval: 6 },
+  { name: 'Вентиляторы', interval: 6 },
+  { name: 'Видеорегистраторы', interval: 6 },
+  { name: 'Встраиваемые посудомоечные машины', interval: 6 },
+  { name: 'Вытяжки', interval: 6 },
+  { name: 'Газонокосилки', interval: 6 },
+   { name: 'Домашние кинотеатры', interval: 6 },
+  { name: 'Дрели', interval: 6 },
+  { name: 'Звуковые панели', interval: 6 },
+   { name: 'Измельчители садовые', interval: 6 },
+  { name: 'Йогуртницы', interval: 6 },
+  { name: 'Кофеварки', interval: 6 },
+  { name: 'Кофемолки', interval: 6 },
+  { name: 'Кусторезы, садовые ножницы', interval: 6 },
+  { name: 'Кухонные комбайны', interval: 6 },
+  { name: 'Ломтерезки', interval: 6 },
+  { name: 'Массажеры для тела', interval: 6 },
+  { name: 'Массажные ванночки', interval: 6 },
+  { name: 'Машинки для стрижки волос', interval: 6 },
+  { name: 'Микроволновые печи', interval: 6 },
+  { name: 'Миксеры', interval: 6 },
+  { name: 'Многофункциональные инструменты', interval: 6 },
+  { name: 'Аппараты высокого давления', interval: 6 },
+  { name: 'Моноблоки', interval: 6 },
+  { name: 'Мороженицы', interval: 6 },
+  { name: 'Музыкальные центры', interval: 6 },
+  { name: 'Мультиварки', interval: 6 },
+   { name: 'Наборы для маникюра и педикюра', interval: 6 },
+  { name: 'Напольные весы', interval: 6 },
+  { name: 'Насосы бытовые', interval: 6 },
+  { name: 'Обогреватели', interval: 6 },
+  { name: 'Отпариватели для одежды', interval: 6 },
+  { name: 'Пароварки', interval: 6 },
+  { name: 'Паровые системы', interval: 6 },
+    { name: 'Пароочистители', interval: 6 },
+  { name: 'Перфораторы', interval: 6 },
+  { name: 'Пилы цепные', interval: 6 },
+  { name: 'Планшеты', interval: 6 },
+  { name: 'Планшеты графические', interval: 6 },
+  { name: 'Плиткорезы', interval: 6 },
+{ name: 'Настольные плиты', interval: 6 },
+  { name: 'Посудомоечные машины', interval: 6 },
+  { name: 'Проводные телефоны', interval: 6 },
+    { name: 'Проекторы', interval: 6 },
+  { name: 'Пылесосы', interval: 6 },
+  { name: 'Радиотелефоны DECT', interval: 6 },
+  { name: 'Роботы-пылесосы', interval: 6 },
+  { name: 'Смартфоны', interval: 6 },
+  { name: 'Соковыжималки', interval: 6 },
+  { name: 'Сотовые телефоны', interval: 6 },
+  { name: 'Стайлеры', interval: 6 },
+  { name: 'Стеклоочистители', interval: 6 },
+  { name: 'Стиральные машины', interval: 6 },
+  { name: 'Строительные фены', interval: 6 },
+  { name: 'Сушильные машины', interval: 6 },
+  { name: 'Термопоты', interval: 6 },
+  { name: 'Тостеры', interval: 6 },
+  { name: 'Триммеры садовые', interval: 6 },
+  { name: 'Увлажнители и очистители воздуха', interval: 6 },
+  { name: 'Умные часы', interval: 6 },
+  ///{ name: 'Умные часы GSM', interval: 6 },
+  { name: 'Утюги', interval: 6 },
+  { name: 'Фены', interval: 6 },
+  { name: 'Фитнес трекеры', interval: 6 },
+  { name: 'Фотоаппараты/Фотокамеры', interval: 6 },
+  { name: 'Фрезеры', interval: 6 },
+  { name: 'Фритюрницы', interval: 6 },
+  { name: 'Хлебопечи', interval: 6 },
+ /// { name: 'Холодильники для косметики', interval: 6 },
+  { name: 'Шлифмашины', interval: 6 },
+  { name: 'Экшн камеры', interval: 6 },
+  { name: 'Электробритвы', interval: 6 },
+  { name: 'Электрогрили', interval: 6 },
+  { name: 'Электролобзики', interval: 6 },
+  { name: 'Электронные книги', interval: 6 },
+ /// { name: 'Электроотвертки', interval: 6 },
+  { name: 'Электропечи', interval: 6 },
+  { name: 'Электрорубанки', interval: 6 },
+ /// { name: 'Электросамокаты', interval: 6 },
+  { name: 'Электросушки для овощей', interval: 6 },
+  { name: 'Электрочайники', interval: 6 },
+  { name: 'Электрошашлычницы', interval: 6 },
+  { name: 'Эпиляторы', interval: 6 },
+
+  // КОФЕМАШИНЫ (часть 3 п. 2.1.2)
+  { name: 'Кофемашины', interval: 0, special: 'coffee' },
+
+  // ДРУГОЕ
+  { name: '▸ Другой товар (выбрать интервал)', interval: -1, special: 'other' }
+];
+
+// ===== ПОЛНЫЙ ПЕРЕЧЕНЬ РАБОТ ПО ТО (Приложение 2 к Договору) =====
+var SERVICE_DETAILS = {
+  "Телевизоры": [
+    "Диагностика",
+    "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности экрана, внешних разъёмов, корпуса, подставки и аксессуаров)",
+    "Проверка на битые пиксели",
+    "Оценка равномерности подсветки",
+    "Проверка звука",
+    "Функциональная проверка разъёмов",
+    "Проверка элементов управления",
+    "Проверка пульта управления",
+    "Проверка внешних узлов",
+    "Настройка и обновление каналов",
+    "Редакция телевизионных программ (если доступно)",
+    "Настройка изображения",
+    "Настройка звука",
+    "Тестирование воспроизведения форматов заявленных производителем",
+    "Проверка сети",
+    "Настройка интернет подключения с учетом Интернет-провайдера",
+    "Проверка антенного кабеля",
+    "Подключение внешнего оборудования (COSMOS TV, ZALA, Blu-ray проигрывателя и других внешних источников)",
+    "Установка ПО или его обновление (если доступно)",
+    "Техническая консультация, рекомендации"
+  ],
+  "Телевизоры плазменные": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности экрана, внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка на битые пиксели", "Оценка равномерности подсветки", "Проверка звука", "Функциональная проверка разъёмов", "Проверка элементов управления", "Проверка пульта управления", "Проверка внешних узлов", "Настройка и обновление каналов", "Редакция телевизионных программ (если доступно)", "Настройка изображения", "Настройка звука", "Тестирование воспроизведения форматов заявленных производителем", "Проверка сети", "Настройка интернет подключения с учетом Интернет-провайдера", "Проверка антенного кабеля", "Подключение внешнего оборудования (COSMOS TV, ZALA, Blu-ray проигрывателя и других внешних источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Мониторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности экрана, внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка на битые пиксели", "Оценка равномерности подсветки", "Проверка звука", "Функциональная проверка разъёмов", "Проверка элементов управления", "Проверка пульта управления", "Проверка внешних узлов", "Настройка и обновление каналов", "Редакция телевизионных программ (если доступно)", "Настройка изображения", "Настройка звука", "Тестирование воспроизведения форматов заявленных производителем", "Проверка сети", "Настройка интернет подключения с учетом Интернет-провайдера", "Проверка антенного кабеля", "Подключение внешнего оборудования (COSMOS TV, ZALA, Blu-ray проигрывателя и других внешних источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "DVD плееры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Автомагнитолы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Акустические системы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Акустические системы Hi-Fi": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Акустические системы Премиум": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Домашние кинотеатры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Звуковые панели": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Музыкальные центры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Беспроводные акустические системы Yandex": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, подставки и аксессуаров)", "Проверка динамиков", "Проверка звука", "Функциональная проверка разъёмов", "Проверка системы управлений устройства", "Проверка пульта управления", "Проверка внешних узлов", "Настройка изображения", "Настройка звука", "Проверка сети", "Тестирование воспроизведения форматов, заявленных производителем", "Сопряжение устройств", "Настройка качества изображения", "Подключение аппаратуры (Телевизора, DVD и других доступных для подключения источников)", "Установка ПО или его обновление (если доступно)", "Техническая консультация, рекомендации"
+  ],
+  "Стиральные машины": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, кабелей и шлангов подключения)", "Проверка элементов управления", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Чистка входного и выходного фильтра", "Проверка слива воды, регулировка уровня шланга слива воды (если требуется)", "Извлечение инородного предмета (если требуется, при наличии свободного доступа)", "Декальцинация и чистка изделия со средством (если требуется - согласно документации, к товару)", "Установка по уровню (если требуется)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Встраиваемые стиральные машины": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, кабелей и шлангов подключения)", "Проверка элементов управления", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Чистка входного и выходного фильтра", "Проверка слива воды, регулировка уровня шланга слива воды (если требуется)", "Извлечение инородного предмета (если требуется, при наличии свободного доступа)", "Декальцинация и чистка изделия со средством (если требуется - согласно документации, к товару)", "Установка по уровню (если требуется)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Посудомоечные машины": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, кабелей и шлангов подключения)", "Проверка элементов управления", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Чистка входного и выходного фильтра", "Проверка слива воды, регулировка уровня шланга слива воды (если требуется)", "Извлечение инородного предмета (если требуется, при наличии свободного доступа)", "Декальцинация и чистка изделия со средством (если требуется - согласно документации, к товару)", "Установка по уровню (если требуется)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Встраиваемые посудомоечные машины": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, кабелей и шлангов подключения)", "Проверка элементов управления", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Чистка входного и выходного фильтра", "Проверка слива воды, регулировка уровня шланга слива воды (если требуется)", "Извлечение инородного предмета (если требуется, при наличии свободного доступа)", "Декальцинация и чистка изделия со средством (если требуется - согласно документации, к товару)", "Установка по уровню (если требуется)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Плиты с посудомоечной машиной": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, кабелей и шлангов подключения)", "Проверка элементов управления", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Чистка входного и выходного фильтра", "Проверка слива воды, регулировка уровня шланга слива воды (если требуется)", "Извлечение инородного предмета (если требуется, при наличии свободного доступа)", "Декальцинация и чистка изделия со средством (если требуется - согласно документации, к товару)", "Установка по уровню (если требуется)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Сушильные машины": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, кабелей и шлангов подключения)", "Проверка элементов управления", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Чистка входного и выходного фильтра", "Проверка слива воды, регулировка уровня шланга слива воды (если требуется)", "Извлечение инородного предмета (если требуется, при наличии свободного доступа)", "Декальцинация и чистка изделия со средством (если требуется - согласно документации, к товару)", "Установка по уровню (если требуется)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Водонагреватели": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, повреждений внешних разъёмов, корпуса, кабелей и шлангов подключения)", "Проверка элементов управления", "Проверка основных функций изделия", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка температуры нагрева воды, согласно выбранному режиму (если требуется)", "Проверка крепления водонагревателя", "Замена магниевого анода в случае его износа (осуществляется 1 раз в течение срока Программы)", "Техническая консультация и рекомендации"
+  ],
+  "Лари": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Проверка элементов управления", "Измерение температурных параметров в камерах согласно выбранным режимам", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Регулировка крепления компрессора и трубопроводов (если требуется)", "Регулировка дверей", "Регулировка изделия согласно рекомендаций производителя", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Обновление ПО (если доступно)", "Проверка резиновых уплотнителей на дверях", "Проверка проходимости дренажной системы", "Проверка емкости для сбора конденсата", "Чистка конденсатора (если требуется)", "Техническая консультация и рекомендации"
+  ],
+  "Морозильники": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Проверка элементов управления", "Измерение температурных параметров в камерах согласно выбранным режимам", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Регулировка крепления компрессора и трубопроводов (если требуется)", "Регулировка дверей", "Регулировка изделия согласно рекомендаций производителя", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Обновление ПО (если доступно)", "Проверка резиновых уплотнителей на дверях", "Проверка проходимости дренажной системы", "Проверка емкости для сбора конденсата", "Чистка конденсатора (если требуется)", "Техническая консультация и рекомендации"
+  ],
+  "Встраиваемые морозильники": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Проверка элементов управления", "Измерение температурных параметров в камерах согласно выбранным режимам", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Регулировка крепления компрессора и трубопроводов (если требуется)", "Регулировка дверей", "Регулировка изделия согласно рекомендаций производителя", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Обновление ПО (если доступно)", "Проверка резиновых уплотнителей на дверях", "Проверка проходимости дренажной системы", "Проверка емкости для сбора конденсата", "Чистка конденсатора (если требуется)", "Техническая консультация и рекомендации"
+  ],
+  "Холодильники": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Проверка элементов управления", "Измерение температурных параметров в камерах согласно выбранным режимам", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Регулировка крепления компрессора и трубопроводов (если требуется)", "Регулировка дверей", "Регулировка изделия согласно рекомендаций производителя", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Обновление ПО (если доступно)", "Проверка резиновых уплотнителей на дверях", "Проверка проходимости дренажной системы", "Проверка емкости для сбора конденсата", "Чистка конденсатора (если требуется)", "Техническая консультация и рекомендации"
+  ],
+  "Встраиваемые холодильники": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Проверка элементов управления", "Измерение температурных параметров в камерах согласно выбранным режимам", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Регулировка крепления компрессора и трубопроводов (если требуется)", "Регулировка дверей", "Регулировка изделия согласно рекомендаций производителя", "Проверка ошибок, возникавших при работе в изделии (если доступно)", "Обновление ПО (если доступно)", "Проверка резиновых уплотнителей на дверях", "Проверка проходимости дренажной системы", "Проверка емкости для сбора конденсата", "Чистка конденсатора (если требуется)", "Техническая консультация и рекомендации"
+  ],
+  "Встраиваемые печи-СВЧ": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка резиновых уплотнителей дверцы", "Измерение температурных параметров согласно выбранным режимам (кроме микроволнового излучения)", "Проверка элементов управления", "Пиролитическая очистка (если предусмотрена производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Духовые шкафы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка резиновых уплотнителей дверцы", "Измерение температурных параметров согласно выбранным режимам (кроме микроволнового излучения)", "Проверка элементов управления", "Пиролитическая очистка (если предусмотрена производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Микроволновые печи": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка резиновых уплотнителей дверцы", "Измерение температурных параметров согласно выбранным режимам (кроме микроволнового излучения)", "Проверка элементов управления", "Пиролитическая очистка (если предусмотрена производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Электроплиты": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка резиновых уплотнителей дверцы", "Измерение температурных параметров согласно выбранным режимам (кроме микроволнового излучения)", "Проверка элементов управления", "Пиролитическая очистка (если предусмотрена производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Электрические варочные поверхности": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка резиновых уплотнителей дверцы", "Измерение температурных параметров согласно выбранным режимам (кроме микроволнового излучения)", "Проверка элементов управления", "Пиролитическая очистка (если предусмотрена производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Настольные плиты": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности камеры, внешних разъёмов, сетевой вилки, корпуса, и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка резиновых уплотнителей дверцы", "Измерение температурных параметров согласно выбранным режимам (кроме микроволнового излучения)", "Проверка элементов управления", "Пиролитическая очистка (если предусмотрена производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Эспрессо кофеварки": [
+    "Диагностика",
+    "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)",
+    "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)",
+    "Проверка элементов управления",
+    "Проверка внешних уплотнителей",
+    "Удаление накипи и чистка от кофейных масел со средством*: – для кофемашин с автоматической программой — запуск встроенной программы;\n– для кофемашин без автоматической программы — согласно инструкции изготовителя",
+    "Проверка и регулировка объема приготовленного напитка",
+    "Проверка температуры приготовленного напитка",
+    "Смазка уплотнителей заварочного узла, штока (при наличии свободного доступа. В зависимости от конструкции)",
+    "Обновление ПО (если доступно)",
+    "Техническая консультация и рекомендации",
+    "*Процедура носит профилактический характер для поддержания исправного аппарата в рабочем состоянии."
+  ],
+  "Кофеварки": [
+    "Диагностика",
+    "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)",
+    "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)",
+    "Проверка элементов управления",
+    "Проверка внешних уплотнителей",
+    "Удаление накипи и чистка от кофейных масел со средством*: – для кофемашин с автоматической программой — запуск встроенной программы;\n– для кофемашин без автоматической программы — согласно инструкции изготовителя",
+    "Проверка и регулировка объема приготовленного напитка",
+    "Проверка температуры приготовленного напитка",
+    "Смазка уплотнителей заварочного узла, штока (при наличии свободного доступа. В зависимости от конструкции)",
+    "Обновление ПО (если доступно)",
+    "Техническая консультация и рекомендации",
+    "*Процедура носит профилактический характер для поддержания исправного аппарата в рабочем состоянии."
+  ],
+  "Кофемашины": [
+    "Диагностика",
+    "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)",
+    "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)",
+    "Проверка элементов управления",
+    "Проверка внешних уплотнителей",
+    "Удаление накипи и чистка от кофейных масел со средством*: – для кофемашин с автоматической программой — запуск встроенной программы;\n– для кофемашин без автоматической программы — согласно инструкции изготовителя",
+    "Проверка и регулировка объема приготовленного напитка",
+    "Проверка температуры приготовленного напитка",
+    "Смазка уплотнителей заварочного узла, штока (при наличии свободного доступа. В зависимости от конструкции)",
+    "Обновление ПО (если доступно)",
+    "Техническая консультация и рекомендации",
+    "*Процедура носит профилактический характер для поддержания исправного аппарата в рабочем состоянии."
+  ],
+  "Обогреватели": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка болтов крепления корпусных элементов изделия", "Проверка элементов управления", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Вытяжки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка болтов крепления корпусных элементов изделия", "Проверка элементов управления", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Вентиляторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка болтов крепления корпусных элементов изделия", "Проверка элементов управления", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Увлажнители и очистители воздуха": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Демонтаж и монтаж техники, если этого требуют профилактические работы (при наличии свободного доступа и проведении услуги без причинения ущерба)", "Проверка болтов крепления корпусных элементов изделия", "Проверка элементов управления", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Пылесосы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации", "Проверка двигателя: оценка работы мотора", "Проверка механизмов: вращения колес, фиксаторов трубы и шланга, оценка работы системы смотки шнура (для проводных моделей)", "* Очистка системы сбора пыли (сухая обработка): Очистка контейнера для пыли: удаление мусора из пластикового контейнера или мешка (если предусмотрено конструкцией); Очистка многоразовых фильтров, в том числе защищающих двигатель", "* Очистка системы сбора пыли (влажная обработка): Мойка и сушка контейнеров для пыли (если предусмотрено конструкцией)", "* Профессиональное обслуживание щеток и насадок, колёс и механизмов вращения мопов: Очистка турбощетки и удаление намоток: срезание и удаление волос, ниток и шерсти домашних животных, намотанных на основной валик щетки и его подшипники; Очистка боковых щеток (для роботов-пылесосов)", "Проверка электрической безопасности: Визуальный осмотр целостности изоляции кабеля питания", "Обновление программного обеспечения: Актуализация версии программного обеспечения (при наличии технической возможности и стабильного соединения с сервером изготовителя)", "* Выполняется в рамках ТО только по договорам, заключённым с 15.04.2026"
+  ],
+  "Роботы-пылесосы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации", "Проверка двигателя: оценка работы мотора", "Проверка механизмов: вращения колес, фиксаторов трубы и шланга, оценка работы системы смотки шнура (для проводных моделей)", "* Очистка системы сбора пыли (сухая обработка): Очистка контейнера для пыли: удаление мусора из пластикового контейнера или мешка (если предусмотрено конструкцией); Очистка многоразовых фильтров, в том числе защищающих двигатель", "* Очистка системы сбора пыли (влажная обработка): Мойка и сушка контейнеров для пыли (если предусмотрено конструкцией)", "* Профессиональное обслуживание щеток и насадок, колёс и механизмов вращения мопов: Очистка турбощетки и удаление намоток: срезание и удаление волос, ниток и шерсти домашних животных, намотанных на основной валик щетки и его подшипники; Очистка боковых щеток (для роботов-пылесосов)", "Проверка электрической безопасности: Визуальный осмотр целостности изоляции кабеля питания", "Обновление программного обеспечения: Актуализация версии программного обеспечения (при наличии технической возможности и стабильного соединения с сервером изготовителя)", "* Выполняется в рамках ТО только по договорам, заключённым с 15.04.2026"
+  ],
+  "Вертикальные пылесосы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации", "Проверка двигателя: оценка работы мотора", "Проверка механизмов: вращения колес, фиксаторов трубы и шланга, оценка работы системы смотки шнура (для проводных моделей)", "* Очистка системы сбора пыли (сухая обработка): Очистка контейнера для пыли: удаление мусора из пластикового контейнера или мешка (если предусмотрено конструкцией); Очистка многоразовых фильтров, в том числе защищающих двигатель", "* Очистка системы сбора пыли (влажная обработка): Мойка и сушка контейнеров для пыли (если предусмотрено конструкцией)", "* Профессиональное обслуживание щеток и насадок, колёс и механизмов вращения мопов: Очистка турбощетки и удаление намоток: срезание и удаление волос, ниток и шерсти домашних животных, намотанных на основной валик щетки и его подшипники; Очистка боковых щеток (для роботов-пылесосов)", "Проверка электрической безопасности: Визуальный осмотр целостности изоляции кабеля питания", "Обновление программного обеспечения: Актуализация версии программного обеспечения (при наличии технической возможности и стабильного соединения с сервером изготовителя)", "* Выполняется в рамках ТО только по договорам, заключённым с 15.04.2026"
+  ],
+  "Стайлеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Удаление посторонних предметов (волос)", "Техническая консультация и рекомендации"
+  ],
+  "Наборы для укладки волос": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Удаление посторонних предметов (волос)", "Техническая консультация и рекомендации"
+  ],
+  "Фены": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Удаление посторонних предметов (волос)", "Техническая консультация и рекомендации"
+  ],
+  "Машинки для стрижки волос": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Удаление посторонних предметов (волос)", "Техническая консультация и рекомендации"
+  ],
+  "Эпиляторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Удаление посторонних предметов (волос)", "Техническая консультация и рекомендации"
+  ],
+  "Наборы для персонального ухода": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Удаление посторонних предметов (волос)", "Техническая консультация и рекомендации"
+  ],
+  "Электробритвы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Удаление посторонних предметов (волос)", "Техническая консультация и рекомендации"
+  ],
+  "Блендеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Кофемолки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Кухонные комбайны": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Ломтерезки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Стеклоочистители": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Миксеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Соковыжималки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Измельчители": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Кондиционеры (мобильные и др.)": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Очистка от мусора (если необходимо)", "Техническая консультация и рекомендации", "Чистка фильтров"
+  ],
+  "Кондиционеры (сплит-системы)": [
+    "Очистка теплообменников внутреннего и наружного блоков", "Очистка фильтров внутреннего блока", "Очистка корпуса и панелей внутреннего и наружного блоков", "Очистка дренажной системы (проверка слива конденсата)", "Проверка электрических соединений", "Проверка работы компрессора и других компонентов", "Проверка и наладка работы", "Поиск и устранение утечек в системе", "При необходимости дозаправка хладагентом*", "В объём пакетов сервиса не входят работы: ремонт вышедших из строя компонентов; модернизация или переделка системы; устранение сложных электрических неисправностей; полная разборка системы", "* При изначально правильном и качественном подключении, разгерметизации системы не случится, дозаправка не будет необходима"
+  ],
+  "Швейные машины и оверлоки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Чистка и смазка необходимых деталей", "После произведенных работ машина проверяется на ткани средней плотности, иглы ORGAN универсальная №90, нить полиэстер 50/2", "Проверка натяжения нити - в норме", "Звук машины - в норме", "Продвижение - в норме", "Настройки машины - в норме", "Баланс строчек - в норме", "Техническая консультация и рекомендации"
+  ],
+  "Ирригаторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Массажеры для тела": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Массажные ванночки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Наборы для маникюра и педикюра": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Напольные весы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Сауны для лица": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Вспениватели": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Весы дорожные": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Аэрогрили": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Йогуртницы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Кухонные весы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Маринаторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Мороженицы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Вспениватели молока": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Пароварки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Попкорницы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Фритюрницы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Электросушки для овощей": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Ветчинницы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Стерелизаторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Смазка движущих частей (без разбора изделия, если предусмотрено производителем)", "Техническая консультация и рекомендации"
+  ],
+  "Отпариватели для одежды": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Паровые системы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Пароочистители": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Утюги": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Термопоты": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Электрочайники": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Чистка от накипи", "Техническая консультация и рекомендации"
+  ],
+  "Блинницы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Тостеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Электрошашлычницы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Мультиварки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Бутербродницы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Хлебопечи": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Электрогрили": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Электропечи": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов, сетевой вилки и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Техническая консультация и рекомендации"
+  ],
+  "Проводные телефоны": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумуляторов", "Проверка микрофона и динамика (чистка если требуется)", "Проверка радиосвязи", "Техническая консультация и рекомендации"
+  ],
+  "Радиотелефоны DECT": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумуляторов", "Проверка микрофона и динамика (чистка если требуется)", "Проверка радиосвязи", "Техническая консультация и рекомендации"
+  ],
+  "Компьютеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров из комплекта", "Проверка аккумулятора", "Чистка кулера и системы охлаждения", "Замена термопасты, где это необходимо", "Проверка стресс тестами системы", "Смазка вращающихся элементов системы охлаждения (вентиляторов)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Ноутбуки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров из комплекта", "Проверка аккумулятора", "Чистка кулера и системы охлаждения", "Замена термопасты, где это необходимо", "Проверка стресс тестами системы", "Смазка вращающихся элементов системы охлаждения (вентиляторов)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Моноблоки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров из комплекта", "Проверка аккумулятора", "Чистка кулера и системы охлаждения", "Замена термопасты, где это необходимо", "Проверка стресс тестами системы", "Смазка вращающихся элементов системы охлаждения (вентиляторов)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Консоль стационарная": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров из комплекта", "Проверка аккумулятора", "Чистка кулера и системы охлаждения", "Замена термопасты, где это необходимо", "Проверка стресс тестами системы", "Смазка вращающихся элементов системы охлаждения (вентиляторов)", "Обновление ПО (если доступно)", "Техническая консультация и рекомендации"
+  ],
+  "Смартфоны": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "GPS-навигаторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "Умные часы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "Фитнес трекеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "Видеорегистраторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "Электронные книги": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "Сотовые телефоны": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "Планшеты": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "Планшеты графические": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров", "Проверка аккумулятора (если доступно)", "Проверка микрофона и динамика (чистка если требуется)", "Проверка связи и сопряжения с другими устройствами", "Техническая консультация и рекомендации", "Обновление ПО (если доступно)"
+  ],
+  "Видеокамеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров из комплекта", "Проверка крепления и смазка шарниров откидных устройств", "Проверка водозащитного бокса"
+  ],
+  "Проекторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров из комплекта", "Проверка крепления и смазка шарниров откидных устройств", "Проверка водозащитного бокса"
+  ],
+  "Фотоаппараты/Фотокамеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров из комплекта", "Проверка крепления и смазка шарниров откидных устройств", "Проверка водозащитного бокса"
+  ],
+  "Экшн камеры": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса, внешних разъёмов и аксессуаров)", "Проверка элементов управления", "Функциональная проверка работы устройства и аксессуаров из комплекта", "Проверка крепления и смазка шарниров откидных устройств", "Проверка водозащитного бокса"
+  ],
+  "Бороздоделы, штроборезы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Аппараты высокого давления": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Дрели": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Многофункциональные инструменты": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Отбойные молотки": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Перфораторы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Плиткорезы": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Станки обрабатывающие": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Строительные фены": [
+    "Диагностика", "Визуальный осмотр внешнего состояния на отсутствие дефектов, возникших в процессе эксплуатации (деформаций, нарушений целостности корпуса и внешних разъёмов)", "Проверка сетевого шнура на предмет повреждений", "Проверка органов управления", "Проверка аксессуаров, идущих в комплекте от производителя", "Проверка свечей зажигания", "Проверка системы смазки движущихся частей", "Смазка и проверка состояния тросов", "Заточка режущей части при плановом ТО", "Настройка холостого хода (если предусмотрено производителем)", "Настройка натяжения роликов, ремня, цепи и других движущих частей требующих подстройки", "Проверка аккумуляторных блоков, идущих в комплекте", "Проверка и затяжка болтов"
+  ],
+  "Тали, тельферы": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Точильные станки": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Фрезеры": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Шлифмашины": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Шуруповерты, пневмодрели": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Электрические ножницы": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Электролобзики": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Электрорубанки": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Аэраторы, вертикуттеры, скарификаторы": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Воздуходувки, пылесосы садовые": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Газонокосилки": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Кусторезы, садовые ножницы": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Насосы бытовые": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Пилы цепные": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ],
+  "Триммеры садовые": [
+    "Проверка сцепления", "Проверка состояния крыльчатки", "Проверка контактов батарей и стартера", "Проверка инструмента при работе на холостом ходу и под нагрузкой", "Техническая консультация и рекомендации"
+  ]
+};
+
+// ===== ЛОГИКА РАБОТЫ КАЛЬКУЛЯТОРА =====
+var sorted = CATEGORIES.slice().sort(function(a, b) { return a.name.localeCompare(b.name, 'ru'); });
+var otherIdx = -1;
+for (var i = 0; i < sorted.length; i++) { if (sorted[i].special === 'other') { otherIdx = i; break; } }
+if (otherIdx > -1) { var other = sorted.splice(otherIdx, 1)[0]; sorted.push(other); }
+
+var selectedCategory = null;
+var coffeeUsed = 0;
+var isOpen = false;
+var fpPurchase = null;
+var fpLastService = null;
+
+function escapeHtml(str) {
+  var map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(str).replace(/[&<>"']/g, function(m) { return map[m]; });
+}
+
+function highlightMatch(text, query) {
+  if (!query) return escapeHtml(text);
+  var escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  var regex = new RegExp('(' + escaped + ')', 'gi');
+  return escapeHtml(text).replace(regex, '<strong style="color:var(--accent)">$1</strong>');
+}
+
+function parseDateInput(input) {
+  if (!input || !input.value) return null;
+  var parts = input.value.split('.');
+  if (parts.length !== 3) return null;
+  var d = parseInt(parts[0]), m = parseInt(parts[1]), y = parseInt(parts[2]);
+  if (isNaN(d) || isNaN(m) || isNaN(y)) return null;
+  var date = new Date(y, m - 1, d);
+  return isNaN(date.getTime()) ? null : date;
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function monthsBetween(from, to) {
+  var m = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+  if (to.getDate() < from.getDate()) m--;
+  return Math.max(0, m);
+}
+
+function addMonths(d, m) {
+  var res = new Date(d);
+  var day = d.getDate();
+  res.setMonth(res.getMonth() + m);
+  if (res.getDate() < day && day <= 28) res.setDate(0);
+  return res;
+}
+
+function renderOptions(filter) {
+  filter = filter || '';
+  var lower = filter.toLowerCase();
+  var filtered = lower.length === 0 ? sorted : sorted.filter(function(c) { return c.name.toLowerCase().indexOf(lower) > -1; });
+  var container = document.getElementById('categoryOptions');
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="custom-select-option no-results">Ничего не найдено</div>';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var cat = filtered[i];
+    var cls = (selectedCategory && selectedCategory.name === cat.name) ? ' selected' : '';
+    var text = highlightMatch(cat.name, lower);
+    html += '<div class="custom-select-option' + cls + '" data-name="' + escapeHtml(cat.name) + '" onclick="event.stopPropagation(); selectCategoryByName(\'' + escapeHtml(cat.name) + '\')">' + text + '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function filterCategories(val) { renderOptions(val); }
+
+function toggleDropdown() { if (isOpen) closeDropdown(); else openDropdown(); }
+
+function openDropdown() {
+  isOpen = true;
+  var select = document.getElementById('categorySelect');
+  select.classList.add('open');
+
+  document.getElementById('categorySearch').value = '';
+  renderOptions();
+
+  setTimeout(function() {
+    var search = document.getElementById('categorySearch');
+    search.focus();
+    if (window.innerWidth < 600) {
+      search.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, 150);
+}
+
+function closeDropdown() {
+  isOpen = false;
+  document.getElementById('categorySelect').classList.remove('open');
+  document.getElementById('categorySearch').blur();
+}
+
+function selectCategoryByName(name) {
+  for (var i = 0; i < sorted.length; i++) {
+    if (sorted[i].name === name) {
+      selectedCategory = sorted[i];
+      document.getElementById('triggerText').textContent = sorted[i].name;
+      closeDropdown();
+      handleCategoryChange();
+      return;
+    }
+  }
+}
+
+function updateServiceDetails(categoryName) {
+  var body = document.getElementById('serviceDetailsBody');
+  var details = SERVICE_DETAILS[categoryName];
+
+  if (!details) {
+    body.innerHTML = '<div class="service-details-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Перечень работ для данной категории уточняется в актуальной версии Приложения 2 к Договору.</div>';
+    return;
+  }
+
+  var html = '<ul class="service-list">';
+  for (var i = 0; i < details.length; i++) {
+    html += '<li>' + escapeHtml(details[i]) + '</li>';
+  }
+  html += '</ul>';
+
+  if (categoryName === 'Кофемашины' || categoryName === 'Кофеварки') {
+    html += '<div class="service-note">⚠️ Количество ТО ограничено: Защита+1 — не более 1 раза, Защита+2 — не более 2 раз, Защита+3 — не более 3 раз за весь срок действия Программы.</div>';
+  } else if (categoryName === 'Водонагреватели') {
+    html += '<div class="service-note">⚠️ Замена магниевого анода осуществляется 1 раз в течение срока Программы.</div>';
+  } else if (categoryName === 'Пылесосы' || categoryName === 'Роботы-пылесосы') {
+    html += '<div class="service-note">⚠️ Работы, отмеченные звёздочкой (*) в договоре, выполняются в рамках ТО только по договорам, заключённым с 15.04.2026.</div>';
+  }
+
+  body.innerHTML = html;
+}
+
+function handleCategoryChange() {
+  if (!selectedCategory) return;
+  var coffeeBlock = document.getElementById('coffeeBlock');
+  var otherPanel = document.getElementById('otherPanel');
+  var hint = document.getElementById('categoryHint');
+  var lastServiceGroup = document.getElementById('lastServiceGroup');
+
+  coffeeBlock.classList.remove('visible');
+  otherPanel.classList.remove('visible');
+  hint.classList.remove('visible');
+  lastServiceGroup.style.display = '';
+
+  if (selectedCategory.special === 'coffee') {
+    coffeeBlock.classList.add('visible');
+    lastServiceGroup.style.display = 'none';
+    showHint(selectedCategory);
+    updateServiceDetails('Кофемашины');
+  } else if (selectedCategory.special === 'other') {
+    otherPanel.classList.add('visible');
+    updateServiceDetails(null);
+  } else {
+    showHint(selectedCategory);
+    updateServiceDetails(selectedCategory.name);
+  }
+}
+
+function showHint(cat) {
+  var hint = document.getElementById('categoryHint');
+  hint.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span><strong>«' + escapeHtml(cat.name) + '»</strong> — интервал ТО: <strong>' + cat.interval + ' месяцев</strong> с даты покупки или последнего ТО.</span>';
+  hint.classList.add('visible');
+}
+
+function resetAll() {
+  selectedCategory = null;
+  document.getElementById('triggerText').textContent = '— Выберите товар —';
+  document.getElementById('coffeeBlock').classList.remove('visible');
+  document.getElementById('otherPanel').classList.remove('visible');
+  document.getElementById('categoryHint').classList.remove('visible');
+  document.getElementById('lastServiceGroup').style.display = '';
+
+  if (fpPurchase) { fpPurchase.clear(); }
+  document.getElementById('purchaseDate').value = '';
+
+  if (fpLastService) { fpLastService.clear(); fpLastService.set('enable', []); }
+  document.getElementById('lastServiceDate').value = '';
+  document.getElementById('lastServiceDate').disabled = true;
+
+  document.getElementById('hasServiceToggle').checked = false;
+
+  coffeeUsed = 0;
+  document.getElementById('coffeeCount').textContent = '0';
+  updateCoffeeUI();
+
+  hideResult();
+
+  var body = document.getElementById('serviceDetailsBody');
+  body.innerHTML = '<div class="service-details-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Выберите категорию товара, чтобы увидеть перечень работ по техническому обслуживанию согласно Приложению 2 к Договору.</div>';
+
+  document.getElementById('categoryTrigger').focus();
+}
+
+function toggleServiceDate(show) {
+  var lastServiceInput = document.getElementById('lastServiceDate');
+  if (fpLastService) {
+    if (show) {
+      var purchaseDate = fpPurchase.selectedDates[0] || new Date();
+      fpLastService.set('enable', [{ from: purchaseDate, to: new Date() }]);
+      lastServiceInput.disabled = false;
+    } else {
+      fpLastService.clear();
+      fpLastService.set('enable', []);
+      lastServiceInput.disabled = true;
+    }
+  } else {
+    lastServiceInput.disabled = !show;
+    if (!show) lastServiceInput.value = '';
+  }
+  hideResult();
+}
+
+function updateCoffeeUI() {
+  var prog = document.getElementById('coffeeProgram').value;
+  var limits = { '1': 1, '2': 2, '3': 3 };
+  var max = limits[prog] || 2;
+  document.getElementById('coffeeLimit').textContent = 'макс. ' + max;
+  if (coffeeUsed > max) coffeeUsed = max;
+  document.getElementById('coffeeCount').textContent = coffeeUsed;
+  document.getElementById('decCoffee').disabled = coffeeUsed <= 0;
+  document.getElementById('incCoffee').disabled = coffeeUsed >= max;
+}
+
+function changeCoffee(delta) {
+  var prog = document.getElementById('coffeeProgram').value;
+  var limits = { '1': 1, '2': 2, '3': 3 };
+  var max = limits[prog] || 2;
+  var newVal = coffeeUsed + delta;
+  if (newVal >= 0 && newVal <= max) { coffeeUsed = newVal; updateCoffeeUI(); hideResult(); }
+}
+
+function hideResult() {
+  var panel = document.getElementById('resultPanel');
+  panel.classList.remove('visible', 'ok', 'fail');
+  panel.innerHTML = '';
+}
+
+function showResult(ok, msg) {
+  var panel = document.getElementById('resultPanel');
+  panel.className = 'result-panel visible ' + (ok ? 'ok' : 'fail');
+  panel.innerHTML = msg;
+  if (window.innerWidth < 600) { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+}
+
+var iconOk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+var iconFail = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+
+function doCheck() {
+  hideResult();
+
+  if (!selectedCategory) {
+    showResult(false, iconFail + '<div class="result-body"><strong>Выберите товар</strong></div>');
+    return;
+  }
+
+  if (selectedCategory.special === 'coffee') {
+    var prog = document.getElementById('coffeeProgram').value;
+    var limits = { '1': 1, '2': 2, '3': 3 };
+    var names = { '1': 'Защита + 1', '2': 'Защита + 2', '3': 'Защита + 3' };
+    var max = limits[prog] || 2;
+
+    if (coffeeUsed >= max) {
+      showResult(false, iconFail + '<div class="result-body"><strong>Лимит исчерпан</strong><br>Программа «' + names[prog] + '» — не более ' + max + ' ТО. Использовано: ' + coffeeUsed + ' из ' + max + '.<span class="result-meta">п. 2.1.2 договора (кофемашины)</span></div>');
+    } else {
+      showResult(true, iconOk + '<div class="result-body"><strong>ТО доступно</strong><br>Осталось обращений: ' + (max - coffeeUsed) + ' из ' + max + '.<span class="result-meta">п. 2.1.2 договора (кофемашины)</span></div>');
+    }
+    return;
+  }
+
+  var required = selectedCategory.interval;
+  if (selectedCategory.special === 'other') {
+    var radio = document.querySelector('input[name="otherInterval"]:checked');
+    required = parseInt(radio ? radio.value : '6');
+  }
+
+  var purchase = parseDateInput(document.getElementById('purchaseDate'));
+  if (!purchase) {
+    showResult(false, iconFail + '<div class="result-body"><strong>Укажите дату покупки</strong></div>');
+    return;
+  }
+
+  var today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  if (purchase > today) {
+    showResult(false, iconFail + '<div class="result-body"><strong>Дата покупки в будущем</strong></div>');
+    return;
+  }
+
+  var hasService = document.getElementById('hasServiceToggle').checked;
+  var serviceDate = null;
+
+  if (hasService) {
+    serviceDate = parseDateInput(document.getElementById('lastServiceDate'));
+    if (!serviceDate) {
+      showResult(false, iconFail + '<div class="result-body"><strong>Укажите дату последнего ТО</strong><br>Или отключите переключатель.</div>');
+      return;
+    }
+    if (serviceDate < purchase) {
+      showResult(false, iconFail + '<div class="result-body"><strong>Дата ТО раньше покупки</strong></div>');
+      return;
+    }
+    if (serviceDate > today) {
+      showResult(false, iconFail + '<div class="result-body"><strong>Дата ТО в будущем</strong></div>');
+      return;
+    }
+  }
+
+  var refDate = (hasService && serviceDate) ? serviceDate : purchase;
+  var refLabel = (hasService && serviceDate) ? 'последнего ТО' : 'покупки';
+  var passed = monthsBetween(refDate, today);
+
+  if (passed < required) {
+    var left = required - passed;
+    var nextDate = addMonths(refDate, required);
+    showResult(false, iconFail + '<div class="result-body"><strong>ТО пока недоступно</strong><br>Интервал: <strong>' + required + ' мес.</strong> с даты ' + refLabel + '.<br>Прошло: ~' + passed + ' мес. Осталось: ~' + left + ' мес.<br>Ориентировочно после ' + formatDate(nextDate) + '<span class="result-meta">п. 2.1.2 договора (интервал ' + required + ' мес.)</span></div>');
+  } else {
+    showResult(true, iconOk + '<div class="result-body"><strong>ТО доступно</strong><br>Прошло <strong>' + passed + ' мес.</strong> с даты ' + refLabel + ' (требуется ≥ ' + required + ' мес.).<span class="result-meta">п. 2.1.2 договора (интервал ' + required + ' мес.)</span></div>');
+  }
+}
+
+// Улучшенный глобальный обработчик кликов
+document.addEventListener('click', function(e) {
+  var select = document.getElementById('categorySelect');
+  var dropdown = document.getElementById('categoryDropdown');
+
+  if (isOpen && select && !select.contains(e.target)) {
+    closeDropdown();
+  }
+});
+
+// Предотвращаем закрытие при клике внутри дропдауна
+document.getElementById('categoryDropdown')?.addEventListener('click', function(e) {
+  e.stopPropagation();
+});
+
+// Функции для модального окна договора
+function openContractModal() {
+  var modal = document.getElementById('contractModal');
+  var contentDiv = document.getElementById('contractContent');
+
+  // Заполняем контент при открытии (чтобы не громоздить HTML)
+  contentDiv.innerHTML = `
+
+    <p>Полный текст договора размещён на официальном сайте: <br><br>
+    <a href="https://5element.by/services/programma-zaschita-plus" target="_blank" rel="noopener noreferrer">👉 5element.by/services/programma-zaschita-plus</a></p>
+       `;
+
+  modal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeContractModal() {
+  var modal = document.getElementById('contractModal');
+  modal.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('contractModal').addEventListener('click', function(e) {
+  if (e.target.id === 'contractModal') closeContractModal();
+});
+
+function initCalculator() {
+  renderOptions();
+
+  if (typeof flatpickr === 'undefined') {
+    console.error('❌ Flatpickr не загружен! Проверьте подключение CDN.');
+    return;
+  }
+
+  fpPurchase = flatpickr('#purchaseDate', {
+    locale: 'ru',
+    dateFormat: 'd.m.Y',
+    maxDate: 'today',
+    allowInput: true,
+    clickOpens: true,
+    static: false,
+    appendTo: document.body,
+    onClose: function() { hideResult(); }
+  });
+
+  fpLastService = flatpickr('#lastServiceDate', {
+    locale: 'ru',
+    dateFormat: 'd.m.Y',
+    maxDate: 'today',
+    allowInput: true,
+    clickOpens: true,
+    static: false,
+    appendTo: document.body,
+    enable: [],
+    onClose: function() { hideResult(); }
+  });
+
+  var today = new Date();
+  document.getElementById('purchaseHint').textContent = 'сегодня: ' + formatDate(today);
+  document.getElementById('decCoffee').disabled = true;
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initCalculator);
+} else {
+  initCalculator();
+}
+
+// Диагностика для отладки
+window.addEventListener('load', function() {
+  console.log('✅ Калькулятор загружен');
+  console.log('Flatpickr:', typeof flatpickr);
+  console.log('Категорий:', CATEGORIES.length);
+  console.log('Описаний работ:', Object.keys(SERVICE_DETAILS).length);
+});
+</script>
+<script>
+(function () {
+  var T = '<?= pageToken ?>', P = '<?= pageKey ?>';
+  window.addEventListener('pagehide', function () {
+    try { google.script.run.endPageVisit(T, P); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

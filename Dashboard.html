@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ПАТИО · Мониторинг ошибок</title>
+<script>var PRESET_SHOP = '<?= pageShop ?>'; var PAGE_ROLE = '<?= pageRole ?>';</script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+<style>
+/* =========================================
+MODERN SAAS DESIGN SYSTEM (Slate & Indigo)
+========================================= */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg-body: #f8fafc;
+--bg-panel: #ffffff;
+--bg-hover: #f1f5f9;
+--bg-selected: #eff6ff;
+--text-main: #0f172a;
+--text-sec: #475569;
+--text-muted: #94a3b8;
+--border: #e2e8f0;
+--border-strong: #cbd5e1;
+--primary: #4f46e5;
+--primary-hover: #4338ca;
+--primary-soft: #e0e7ff;
+--danger: #e11d48;
+--danger-bg: #fff1f2;
+--danger-text: #be123c;
+--warning: #d97706;
+--warning-bg: #fffbeb;
+--warning-text: #b45309;
+--success: #059669;
+--success-bg: #ecfdf5;
+--success-text: #047857;
+--info: #0284c7;
+--info-bg: #f0f9ff;
+--info-text: #0369a1;
+--shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+--shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+--radius: 8px;
+--radius-sm: 4px;
+--font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+--mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+--base-size: 13px;
+--sidebar-width: 280px;
+--header-height: 48px;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--bg-body: #0f172a; --bg-panel: #1e293b; --bg-hover: #334155; --bg-selected: #1e3a8a;
+--text-main: #f8fafc; --text-sec: #cbd5e1; --text-muted: #64748b;
+--border: #334155; --border-strong: #475569;
+--primary: #6366f1; --primary-hover: #818cf8; --primary-soft: #312e81;
+--danger: #fb7185; --danger-bg: #4c0519; --danger-text: #fecdd3;
+--warning: #fbbf24; --warning-bg: #451a03; --warning-text: #fde68a;
+--success: #34d399; --success-bg: #022c22; --success-text: #a7f3d0;
+--info: #38bdf8; --info-bg: #082f49; --info-text: #bae6fd;
+}
+}
+body { font-family: var(--font); background: var(--bg-body); color: var(--text-main); font-size: var(--base-size); line-height: 1.5; height: 100vh; overflow: hidden; display: flex; -webkit-font-smoothing: antialiased; transition: font-size 0.2s ease; }
+body.large-font .app-layout {
+transform: scale(1.15);
+transform-origin: 0 0;
+width: calc(100% / 1.15);
+height: calc(100vh / 1.15);
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.app-layout { display: flex; width: 100%; height: 100vh; }
+.sidebar { width: var(--sidebar-width); background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1); z-index: 10; }
+.sidebar.hidden { margin-left: calc(var(--sidebar-width) * -1); }
+.sidebar-header { padding: 16px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.brand-mark { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, var(--primary), #8b5cf6); color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.brand-text { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.brand-text b { display: block; font-size: 14px; color: var(--text-main); text-transform: none; letter-spacing: 0; margin-top: 2px; }
+.search-wrapper { position: relative; margin-bottom: 12px; }
+.search-wrapper input { width: 100%; height: 34px; padding: 0 32px 0 12px; background: var(--bg-body); border: 1px solid var(--border); border-radius: 6px; font-size: 13px; color: var(--text-main); transition: all 0.2s; }
+.search-wrapper input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.search-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-muted); display: none; }
+.search-clear.visible { display: block; }
+.search-options { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 12px; color: var(--text-sec); }
+.search-options input { accent-color: var(--primary); }
+.filter-tabs { display: flex; gap: 4px; background: var(--bg-body); padding: 3px; border-radius: 6px; margin-bottom: 12px; }
+.filter-tab { flex: 1; padding: 4px 0; font-size: 12px; font-weight: 500; color: var(--text-sec); border-radius: 4px; transition: all 0.2s; }
+.filter-tab.active { background: var(--bg-panel); color: var(--text-main); box-shadow: var(--shadow-sm); font-weight: 600; }
+.stats-mini { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+.sidebar-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.shops-container { flex: 1; overflow-y: auto; padding: 8px; }
+.shops-list { display: flex; flex-direction: column; gap: 2px; }
+.shop-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; transition: background 0.15s; }
+.shop-item:hover { background: var(--bg-hover); }
+.shop-item.selected { background: var(--bg-selected); }
+.shop-status { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.shop-status.error { background: var(--danger); }
+.shop-status.warning { background: var(--warning); }
+.shop-status.ok { background: var(--success); }
+.shop-name-wrap { flex: 1; min-width: 0; }
+.shop-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); }
+.shop-item.selected .shop-name { font-weight: 600; color: var(--primary); }
+.shop-city { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-name mark { background: var(--warning-bg); color: var(--warning-text); padding: 0 2px; border-radius: 2px; }
+.pin-btn { color: var(--text-muted); font-size: 14px; opacity: 0; transition: opacity 0.2s; }
+.shop-item:hover .pin-btn, .pin-btn.pinned { opacity: 1; }
+.pin-btn.pinned { color: var(--warning); }
+.shop-badge { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 10px; min-width: 24px; text-align: center; }
+.badge-error { background: var(--danger-bg); color: var(--danger-text); }
+.badge-warning { background: var(--warning-bg); color: var(--warning-text); }
+.badge-clean { background: var(--success-bg); color: var(--success-text); }
+.update-date { padding: 12px; border-top: 1px solid var(--border); font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ud-text { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refresh-btn { padding: 4px 10px; background: var(--bg-hover); color: var(--text-main); border: 1px solid var(--border); border-radius: 4px; font-size: 12px; font-weight: 500; }
+.refresh-btn:hover { background: var(--border); }
+.main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.main-header { height: var(--header-height); background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 16px; gap: 16px; flex-shrink: 0; }
+.icon-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--text-sec); font-weight: 700;}
+.icon-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+.icon-btn.active { background: var(--primary-soft); color: var(--primary); }
+.shop-info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.shop-info h2 { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-info p { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.view-toggle { display: flex; background: var(--bg-body); padding: 2px; border-radius: 6px; border: 1px solid var(--border); }
+.view-btn { padding: 4px 12px; font-size: 12px; font-weight: 500; color: var(--text-sec); border-radius: 4px; }
+.view-btn.active { background: var(--bg-panel); color: var(--text-main); box-shadow: var(--shadow-sm); }
+.export-btn { padding: 6px 14px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 500; border-radius: 6px; }
+.export-btn:hover:not(:disabled) { background: var(--primary-hover); }
+.export-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* ===== КОНТЕНТ: липкая навигация + цветные секции ===== */
+.categories-container { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 0; }
+#errorNavContainer { position: sticky; top: 0; z-index: 30; margin: -16px -16px 0; padding: 10px 16px; background: var(--bg-body); border-bottom: 1px solid var(--border); }
+#errorSectionsScroll { margin-top: 14px; }
+#shopSummaryContainer { margin-bottom: 14px; }
+#errorSectionsContainer { display: flex; flex-direction: column; gap: 14px; }
+.error-nav { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.error-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 20px; font-size: 12px; font-weight: 500; color: var(--text-sec); cursor: pointer; box-shadow: var(--shadow-sm); transition: all .15s; }
+.error-chip:hover { border-color: var(--border-strong); }
+.error-chip.is-critical { background: var(--danger-bg); border-color: #fecdd3; color: var(--danger-text); }
+.error-chip.is-warning { background: var(--warning-bg); border-color: #fde68a; color: var(--warning-text); }
+.error-chip .count { background: rgba(0,0,0,0.05); padding: 2px 6px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.error-chip.active { background: rgba(var(--cat-rgb,79,70,229),.12); border-color: var(--cat,var(--primary)); color: var(--cat,var(--primary)); font-weight: 700; }
+.error-chip.active .count { background: rgba(var(--cat-rgb,79,70,229),.15); }
+.shop-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.stat-item { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); cursor: pointer; transition: border-color 0.2s; }
+.stat-item:hover { border-color: var(--border-strong); }
+.stat-item.critical { border-left: 3px solid var(--danger); }
+.stat-item.warning { border-left: 3px solid var(--warning); }
+.stat-item.info { border-left: 3px solid var(--info); }
+.stat-value { font-size: 24px; font-weight: 700; color: var(--text-main); line-height: 1; margin-bottom: 4px; }
+.stat-label { font-size: 12px; font-weight: 600; color: var(--text-sec); }
+.stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.summary-alert { grid-column: 1 / -1; background: var(--danger-bg); color: var(--danger-text); border: 1px solid #fecdd3; padding: 12px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+/* Секция = отдельная панель с цветным бортом и липкой шапкой */
+.error-category-section { display: flex; flex-direction: column; gap: 10px; background: var(--bg-panel); border: 1px solid var(--border); border-left: 4px solid var(--cat, var(--border-strong)); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding-bottom: 12px; }
+.category-anchor { position: sticky; top: var(--sticky-offset, 0px); z-index: 10; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: linear-gradient(rgba(var(--cat-rgb,148,163,184),.07), rgba(var(--cat-rgb,148,163,184),.07)), var(--bg-panel); border-bottom: 1px solid var(--border); border-radius: 7px 7px 0 0; box-shadow: 0 2px 4px rgba(15,23,42,.05); }
+.cat-ic { width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; background: rgba(var(--cat-rgb,148,163,184),.14); flex-shrink: 0; }
+.category-anchor .cat-title { font-size: 15px; font-weight: 700; }
+.category-anchor .cat-count { background: rgba(var(--cat-rgb,148,163,184),.14); color: var(--cat, var(--text-sec)); padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+.copy-all-btn { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--primary); }
+.error-category-section > .group { margin: 0 12px; }
+.error-category-section > .table-wrapper { margin: 0 12px; }
+.section-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px; }
+@media (prefers-color-scheme: dark) {
+.category-anchor { background: linear-gradient(rgba(var(--cat-rgb,148,163,184),.12), rgba(var(--cat-rgb,148,163,184),.12)), var(--bg-panel); }
+.cat-ic { background: rgba(var(--cat-rgb,148,163,184),.2); }
+}
+.group { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+.group-head { padding: 12px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; }
+.group-head:hover { background: var(--bg-body); }
+.group-title { font-size: 14px; font-weight: 600; flex: 1; }
+.group-count { background: var(--bg-body); color: var(--text-sec); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 12px; }
+.group-instr { padding: 0 16px 12px; font-size: 13px; color: var(--text-sec); }
+.group-body { display: none; padding: 12px; border-top: 1px solid var(--border); background: var(--bg-body); flex-direction: column; gap: 8px; }
+.group.expanded .group-body { display: flex; }
+.group-caret { font-size: 10px; color: var(--text-muted); transition: transform 0.2s; }
+.group.expanded .group-caret { transform: rotate(180deg); }
+.rcard { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;}
+.error-category-section .rcard { border-left: 3px solid rgba(var(--cat-rgb,148,163,184),.45); }
+.rcard-head { padding: 12px 16px; display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; cursor: pointer; }
+.rcard-main { flex: 1; min-width: 200px; }
+.serial-row { display: flex; align-items: center; gap: 8px; }
+.rcard-serial { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--text-main); }
+.copy-btn { font-size: 11px; font-weight: 500; color: var(--text-muted); padding: 2px 6px; border-radius: 4px; border: 1px solid transparent; }
+.copy-btn:hover { background: var(--bg-hover); color: var(--text-main); border-color: var(--border); }
+.rcard-product { font-size: 12px; color: var(--text-sec); margin-top: 4px; }
+.rcard-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chip { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px; }
+.chip.zp { background: #f3e8ff; color: #7e22ce; }
+.chip.wh { background: var(--bg-body); color: var(--text-sec); border: 1px solid var(--border); }
+.chip.cat { background: rgba(var(--cat-rgb,148,163,184),.12); color: var(--cat, var(--text-sec)); font-weight: 600; }
+.chip.ret { background: var(--info-bg); color: var(--info-text); }
+.chip.doc { background: var(--success-bg); color: var(--success-text); }
+.obadge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; }
+.obadge.red { background: var(--danger-bg); color: var(--danger-text); }
+.obadge.amber { background: var(--warning-bg); color: var(--warning-text); }
+.obadge.green { background: var(--success-bg); color: var(--success-text); }
+.obadge.gray { background: var(--bg-body); color: var(--text-sec); border: 1px solid var(--border); }
+.task-band { background: var(--bg-body); padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-start; }
+.task-band.critical { border-left: 3px solid var(--danger); background: var(--danger-bg); }
+.task-band.warning { border-left: 3px solid var(--warning); background: var(--warning-bg); }
+.task-band.info { border-left: 3px solid var(--info); background: var(--info-bg); }
+.task-band.success { border-left: 3px solid var(--success); background: var(--success-bg); }
+.task-ic { font-size: 16px; opacity: 0.8; }
+.task-body { display: flex; flex-direction: column; gap: 2px; }
+.task-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+.task-band.critical .task-label { color: var(--danger-text); }
+.task-text { font-size: 13px; font-weight: 600; color: var(--text-main); }
+.task-band.critical .task-text { color: var(--danger-text); }
+.task-hint { font-size: 12px; color: var(--text-sec); }
+.quick-view { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border-top: 1px solid var(--border); }
+.qv-cell { background: var(--bg-panel); padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 120px;}
+.qv-label { font-size: 9px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; }
+.qv-value { font-size: 12px; font-weight: 600; color: var(--text-main); }
+.qv-value.red { color: var(--danger-text); }
+.qv-value.muted { color: var(--text-muted); font-style: italic; font-weight: 500;}
+.rcard-details { display: none; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--bg-body); }
+.rcard.expanded .rcard-details { display: block; }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.kv { background: var(--bg-panel); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); }
+.kv-label { font-size: 9px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }
+.kv-value { font-size: 12px; color: var(--text-main); word-break: break-word; }
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.meta-cell { display: flex; flex-direction: column; gap: 4px; }
+.meta-label { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; }
+.meta-value { font-size: 13px; font-weight: 500; color: var(--text-main); word-break: break-word; }
+.meta-value.na { color: var(--text-muted); font-style: italic; }
+.meta-note { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text-sec); }
+.dev-chip { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: var(--bg-hover); border: 1px solid var(--border); }
+.concl { padding: 12px 16px; border-top: 1px solid var(--border); }
+.concl-label { font-size: 11px; font-weight: 600; color: var(--text-sec); display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.concl-tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+.concl-tag.done { background: var(--success-bg); color: var(--success-text); }
+.concl-tag.refusal { background: var(--danger-bg); color: var(--danger-text); }
+.concl-tag.warning { background: var(--warning-bg); color: var(--warning-text); }
+.concl-tag.none { background: var(--bg-hover); color: var(--text-sec); }
+.concl-text { font-size: 13px; color: var(--text-main); line-height: 1.6; white-space: pre-line; }
+.concl-text.clamped { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.concl-toggle { font-size: 12px; color: var(--primary); font-weight: 500; margin-top: 6px; }
+.concl-empty { font-size: 12px; color: var(--text-muted); font-style: italic; display: flex; gap: 6px; align-items: center; }
+.table-wrapper { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-panel); }
+.error-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.error-table th { background: var(--bg-body); padding: 10px 12px; font-weight: 600; color: var(--text-sec); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.error-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text-main); }
+.error-table tr:hover td { background: var(--bg-hover); }
+.error-table .serial-cell { font-family: var(--mono); color: var(--primary); cursor: pointer; }
+.empty-state { padding: 60px 20px; text-align: center; color: var(--text-muted); }
+.empty-state h3 { font-size: 16px; color: var(--text-main); margin-bottom: 8px; }
+.start-screen { max-width: 600px; margin: 40px auto; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; box-shadow: var(--shadow-sm); }
+.start-screen h3 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+.start-screen .sub { color: var(--text-sec); font-size: 14px; margin-bottom: 24px; }
+.continue-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--bg-body); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 24px; transition: all 0.2s; }
+.continue-btn:hover { border-color: var(--primary); box-shadow: var(--shadow-sm); }
+.top-shops { display: flex; flex-direction: column; gap: 8px; }
+.top-shop-btn { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 500; text-align: left; }
+.top-shop-btn:hover { background: var(--bg-hover); }
+.main-loader { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 60px; color: var(--text-sec); font-size: 14px; }
+.loader-dots { display: flex; gap: 6px; }
+.loader-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: bounce 1s infinite; }
+.loader-dots span:nth-child(2) { animation-delay: 0.15s; }
+.loader-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.modal-scrim { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; }
+.modal-scrim.open { display: flex; }
+.modal { background: var(--bg-panel); border-radius: var(--radius); max-width: 600px; width: 100%; padding: 24px; box-shadow: var(--shadow-md); max-height: 90vh; overflow-y: auto; }
+.modal h3 { font-size: 18px; margin-bottom: 16px; }
+.modal h4 { font-size: 14px; margin: 16px 0 8px; color: var(--text-main); }
+.modal p, .modal li { font-size: 13px; color: var(--text-sec); line-height: 1.6; }
+.modal ul { padding-left: 20px; margin-bottom: 16px; }
+.close-modal { padding: 8px 16px; background: var(--primary); color: #fff; border-radius: 6px; font-weight: 500; font-size: 13px; }
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--text-main); color: var(--bg-panel); padding: 10px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow-md); animation: slideIn 0.3s ease-out; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.show-sidebar-btn { position: fixed; top: 10px; left: 10px; width: 32px; height: 32px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; display: none; align-items: center; justify-content: center; z-index: 100; box-shadow: var(--shadow-sm); }
+.scroll-to-top-btn { position: fixed; bottom: 24px; right: 24px; width: 40px; height: 40px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 50%; display: none; align-items: center; justify-content: center; z-index: 100; box-shadow: var(--shadow-md); color: var(--text-main); }
+.scroll-to-top-btn.visible { display: flex; }
+
+/* ===== ПЕРСОНАЛЬНЫЙ РЕЖИМ ===== */
+body.personal .sidebar, body.personal .show-sidebar-btn { display: none !important; }
+body.personal .main-content { width: 100%; }
+.personal-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; background: var(--primary-soft); color: var(--primary);
+  border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; flex-shrink: 0;
+}
+.personal-banner .pb-name { display: flex; align-items: center; gap: 8px; }
+.personal-banner .pb-refresh {
+  padding: 4px 12px; background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--text-main); cursor: pointer;
+}
+.personal-banner .pb-refresh:hover { border-color: var(--primary); color: var(--primary); }
+.ud-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+.ud-ok { background:#12b76a; }
+.ud-warn { background:#f79009; animation:pulse 1.5s infinite; }
+@keyframes pulse { 50% { opacity:.4; } }
+</style>
+</head>
+<body>
+<div class="app-layout">
+<aside class="sidebar" id="sidebar">
+<div class="sidebar-header">
+<div class="brand">
+<div class="brand-mark">П</div>
+<div class="brand-text">ПАТИО · Сервис<b>Мониторинг ошибок</b></div>
+</div>
+<div class="search-wrapper">
+<input type="search" id="searchInput" placeholder="Поиск магазина или серии..." autocomplete="off">
+<button class="search-clear" id="searchClear">✕</button>
+</div>
+<div class="search-options">
+<input type="checkbox" id="deepSearchCheckbox">
+<label for="deepSearchCheckbox">Глубокий поиск (по товарам)</label>
+</div>
+<div class="filter-tabs">
+<button class="filter-tab active" data-filter="all">Все</button>
+<button class="filter-tab" data-filter="errors">Ошибки</button>
+<button class="filter-tab" data-filter="clean">Чистые</button>
+</div>
+<div class="stats-mini">
+<span>Всего: <b id="totalCount">0</b></span>
+<span>С ошибками: <b id="errorCount">0</b></span>
+</div>
+</div>
+<div class="sidebar-content">
+<div class="shops-container" id="shopsContainer">
+<div class="shops-list" id="shopsList"></div>
+</div>
+<div id="updateDateContainer" class="update-date" style="display:none"></div>
+</div>
+</aside>
+<main class="main-content">
+<div class="main-header">
+<button class="icon-btn" id="hideSidebarBtn" title="Скрыть панель (Ctrl+B)">☰</button>
+<div class="shop-info">
+<h2 id="selectedShopName">Выберите магазин</h2>
+<p id="selectedShopAddress"></p>
+</div>
+<div class="header-actions">
+<button class="icon-btn" id="fontBtn" title="Крупный шрифт">Аа</button>
+<button class="icon-btn" id="helpBtn" title="Справка">?</button>
+<div class="view-toggle">
+<button class="view-btn active" data-view="compact">Карточки</button>
+<button class="view-btn" data-view="table">Таблица</button>
+</div>
+<button class="export-btn" id="exportBtn" disabled>Экспорт</button>
+</div>
+</div>
+<div class="categories-container" id="categoriesContainer">
+<div id="startState"></div>
+<div class="empty-state" id="emptyState" style="display:none">
+<h3>Магазин не выбран</h3>
+<p>Выберите торговую точку из списка слева для просмотра задач</p>
+</div>
+<div id="errorNavContainer" style="display:none"></div>
+<div id="errorSectionsScroll" style="display:none">
+<div id="shopSummaryContainer"></div>
+<div id="errorSectionsContainer"></div>
+</div>
+</div>
+</main>
+<button class="show-sidebar-btn" id="showSidebarBtn">☰</button>
+<button class="scroll-to-top-btn" id="scrollToTopBtn" title="Наверх">↑</button>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<div class="modal-scrim" id="helpModal">
+<div class="modal">
+<h3>Справка по интерфейсу</h3>
+<h4>Как работать</h4>
+<ul>
+<li>Выберите магазин в левой панели. Нажмите ★ (звезда появляется при наведении на магазин), чтобы закрепить его наверху.</li>
+<li>Самые важные разделы — <b>Сроки</b> и <b>Контроль</b>. Начинайте с них.</li>
+<li>У каждого раздела свой цвет и иконка. Шапка раздела закрепляется при прокрутке — вы всегда видите, в каком блоке находитесь.</li>
+<li>В карточке товара сверху указано <b>Что сделать</b>, ниже — ключевые данные (даты, склады).</li>
+<li>Кнопка <b>Копировать</b> копирует уникальный номер (УН) для вставки в 1С.</li>
+<li>Данные обновляются автоматически (3-4 раза в неделю, все серии),  кнопка «Обновить», внизу левой панели, перезагружает сохраненные данные из таблиц. Актуальные данные смотрите в 1С.</li>
+</ul>
+<h4>Горячие клавиши</h4>
+<p>Ctrl+F — поиск · Ctrl+B — скрыть/показать левую панель</p>
+<button class="close-modal" id="closeHelp">Понятно</button>
+</div>
+</div>
+<script>
+(function(){
+'use strict';
+const CONFIG={
+API_URL:'<?= dashboardApiUrl ?>',
+CACHE_KEY:'shops_cache_v33',CACHE_TTL:30*60*1000,SIDEBAR_KEY:'sidebar_hidden',
+AUTO_REFRESH:3*60*60*1000,STALE_HOURS:24,PINS_KEY:'pinned_shops_v1',LAST_KEY:'last_shop_v1',FONT_KEY:'large_font_v1',
+RETURN_TOLERANCE:8
+};
+const ERROR_CATEGORIES=[
+{key:'Сроки',title:'Сроки',type:'critical'},
+{key:'Контроль',title:'Контроль',type:'critical'},
+{key:'БП',title:'БП',type:'critical'},
+{key:'Фото',title:'Фото',type:'info'},
+{key:'Даты',title:'Даты',type:'info'},
+{key:'Купон',title:'Купон',type:'info'},
+{key:'ПФ',title:'ПФ',type:'info'},
+{key:'Рем НРП',title:'Рем НРП',type:'info'},
+{key:'МС',title:'МС',type:'info'}
+];
+const CAT_META={
+'Сроки':{icon:'⏱',l:'#e11d48',d:'#fb7185'},
+'Контроль':{icon:'🛡',l:'#d97706',d:'#fbbf24'},
+'БП':{icon:'⚡',l:'#dc2626',d:'#f87171'},
+'Фото':{icon:'📷',l:'#0284c7',d:'#38bdf8'},
+'Даты':{icon:'📅',l:'#0d9488',d:'#2dd4bf'},
+'Купон':{icon:'🎟',l:'#7c3aed',d:'#a78bfa'},
+'ПФ':{icon:'🔄',l:'#4f46e5',d:'#818cf8'},
+'Рем НРП':{icon:'🛠',l:'#ea580c',d:'#fb923c'},
+'МС':{icon:'🏪',l:'#0891b2',d:'#22d3ee'}
+};
+const SROKI_GROUPS=[
+{key:'return',title:'Выдать покупателю — срок нарушен',cls:'critical',instr:'Решение «Возврат покупателю» уже принято, срок нарушен. Свяжитесь с покупателем и выдайте товар.'},
+{key:'pk',title:'Согласовать продление проверки качества',cls:'warning',instr:'Позвоните покупателю и согласуйте продление проверки качества.'},
+{key:'repair',title:'Согласовать продление ремонта',cls:'warning',instr:'Согласуйте с покупателем продление гарантийного ремонта.'},
+{key:'service',title:'Уведомить о продлении сервиса · Защита+',cls:'info',instr:'Уведомите покупателя о продлении срока сервиса до 60 дней.'},
+{key:'done',title:'Результат оформлен — проверить закрытие',cls:'success',instr:'РКО или акт выдачи уже оформлен. Проверьте закрытие серии в 1С.',collapsed:true}
+];
+const KONTROL_GROUPS=[
+{key:'shopstock',title:'Не отгружен в ЦС',cls:'critical',instr:'Товар лежит в торговом зале.'},
+{key:'aftersc',title:'Вернулся из СЦ — действие не изменено',cls:'warning',instr:'Получите результат в 1С и свяжитесь с покупателем.'},
+{key:'nomove',title:'Нет движения по складу · возврат денег',cls:'warning',instr:'Передайте товар в дефектацию / ремонт.'},
+{key:'coupon',title:'Купон не выдан',cls:'warning',instr:'Ремонт невозможен по п. 2.6 договора Защита+. Выдайте купон.'},
+{key:'noorder',title:'Нет заказа на ремонт — забирает поставщик',cls:'info',instr:'Товар забирает поставщик — заказ на ремонт не создаётся. Контролируйте срок по требованию.'},
+{key:'other',title:'Прочий контроль',cls:'info',instr:''}
+];
+const FAQ={
+'БП':'<p><strong>Что делать при ошибке БП?</strong></p><ul><li>В серию внесена заявка на сервис</li><li>БП стартован на основании возврата от покупателя, после проведения возврата</li></ul>',
+'Фото':'<p><strong>Почему важно загружать фото?</strong></p><ul><li>Быстрая идентификация товара</li><li>Проверка SN и IMEI</li><li>Фиксация дефекта</li></ul>',
+'Даты':'<p><strong>Как проверить даты?</strong></p><ul><li>Дата продажи в гарантийном талоне</li><li>Дата окончания гарантии</li><li>Срок «Защита+» не добавляется к гарантии производителя</li></ul>',
+'Купон':'<p><strong>Если купон не выдан:</strong></p><ul><li>Проверьте условия выдачи купона</li><li>Убедитесь, что покупатель оповещён</li></ul>',
+'ПФ':'<p><strong>ПФ на складе более 4 дней?</strong></p><p>Отгрузите товар на склад брака, не задерживайте более 4 дней.</p>',
+'Рем НРП':'<p><strong>Товары Рем./НРП:</strong></p><ul><li>Товар вовремя отправлен на склад брака</li><li>«Доукомплектовать» — доукомплектуйте и отгрузите</li></ul>',
+'МС':'<p><strong>МС:</strong> товары, выданные как ПФ, должны быть возвращены клиентами после ремонта основного товара.</p>'
+};
+const DOM={};
+['sidebar','hideSidebarBtn','showSidebarBtn','searchInput','searchClear','deepSearchCheckbox','shopsList','totalCount','errorCount','selectedShopName','selectedShopAddress','exportBtn','startState','emptyState','errorNavContainer','errorSectionsContainer','shopSummaryContainer','errorSectionsScroll','updateDateContainer','toastContainer','scrollToTopBtn','fontBtn','helpBtn','helpModal','closeHelp','categoriesContainer'].forEach(id=>DOM[id]=document.getElementById(id));
+DOM.filterTabs=document.querySelectorAll('.filter-tab');
+DOM.viewBtns=document.querySelectorAll('.view-btn');
+const darkMQ=window.matchMedia('(prefers-color-scheme: dark)');
+let stickyNavH=0;
+const state={shops:[],filteredShops:[],selectedShop:null,searchQuery:'',deepSearch:false,activeFilter:'all',sidebarHidden:false,allData:null,lastUpdateTimestamp:null,currentView:'compact',lastFingerprint:null,reportAsOf:null,pins:new Set(),lastShop:null};
+let fetchController=null;
+const DAY=86400000;
+const norm=s=>String(s==null?'':s).toLowerCase().replace(/\s+/g,' ').trim();
+const pad=n=>String(n).padStart(2,'0');
+function esc(s){if(s==null)return'';return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function hexRgb(h){const n=parseInt(h.slice(1),16);return ((n>>16)&255)+','+((n>>8)&255)+','+(n&255);}
+function catStyle(key){const m=CAT_META[key]||{l:'#64748b',d:'#94a3b8'};const c=darkMQ.matches?m.d:m.l;return '--cat:'+c+';--cat-rgb:'+hexRgb(c);}
+function catIcon(key){return (CAT_META[key]||{}).icon||'•';}
+function gf(row,...names){
+for(const n of names){const v=row[n];if(v!=null&&String(v).trim()!=='')return v;}
+const keys=Object.keys(row);
+for(const n of names){const nn=norm(n);for(const k of keys){if(norm(k)===nn){const v=row[k];if(v!=null&&String(v).trim()!=='')return v;}}}
+for(const n of names){const nn=norm(n);for(const k of keys){if(norm(k).includes(nn)){const v=row[k];if(v!=null&&String(v).trim()!=='')return v;}}}
+return '';
+}
+function toNum(v){if(v==null||v==='')return null;const m=String(v).match(/-?\d+/);return m?parseInt(m[0],10):null;}
+function utcNoon(y,m,d){return new Date(Date.UTC(y,m,d,12));}
+function parseDate(v){
+if(v==null||v==='')return null;
+if(v instanceof Date)return isNaN(v)?null:utcNoon(v.getFullYear(),v.getMonth(),v.getDate());
+const s=String(v).trim();let m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+if(m)return utcNoon(+m[3],+m[2]-1,+m[1]);
+m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return utcNoon(+m[1],+m[2]-1,+m[3]);
+if(typeof v==='number'&&v>25569&&v<100000){const d=new Date(Date.UTC(1899,11,30)+v*DAY);return utcNoon(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());}
+const d=new Date(s);return isNaN(d)?null:utcNoon(d.getFullYear(),d.getMonth(),d.getDate());
+}
+function fmtD(d){return d?pad(d.getUTCDate())+'.'+pad(d.getUTCMonth()+1)+'.'+d.getUTCFullYear():'';}
+function diffDays(a,b){return Math.round((a-b)/DAY);}
+function addDays(d,n){return new Date(d.getTime()+n*DAY);}
+function fmtVal(v){
+if(v==null)return'';
+const d=parseDate(v);
+if(d&&(typeof v==='string'&&(/^\d{2}\.\d{2}\.\d{4}$/.test(v.trim())||/^\d{4}-\d{2}-\d{2}T/.test(v.trim()))||typeof v==='number'&&v>25569&&v<100000||v instanceof Date))return fmtD(d);
+return esc(String(v));
+}
+function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
+function showToast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;DOM.toastContainer.appendChild(t);setTimeout(()=>t.remove(),3000);}
+function highlight(text,q){if(!q||q.length<2||!text)return esc(text);try{const r=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');return esc(String(text)).replace(r,'<mark>$1</mark>');}catch(e){return esc(text);}}
+function copyText(text,msg){
+const ok=()=>showToast(msg||'Скопировано');
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok).catch(()=>fallback());}else fallback();
+function fallback(){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){}document.body.removeChild(ta);}
+}
+const Storage={
+get(k){try{const i=localStorage.getItem(k);if(!i)return null;const d=JSON.parse(i);if(Date.now()-d.timestamp<CONFIG.CACHE_TTL)return d.value;localStorage.removeItem(k);}catch(e){}return null;},
+set(k,v){try{localStorage.setItem(k,JSON.stringify({value:v,timestamp:Date.now()}));}catch(e){}},
+remove(k){try{localStorage.removeItem(k);}catch(e){}}
+};
+function loadPins(){try{state.pins=new Set(JSON.parse(localStorage.getItem(CONFIG.PINS_KEY)||'[]'));}catch(e){state.pins=new Set();}}
+function savePins(){try{localStorage.setItem(CONFIG.PINS_KEY,JSON.stringify([...state.pins]));}catch(e){}}
+function claimLimit(req){
+const r=norm(req);
+if(r.includes('расторжение')||r.includes('деньги'))return{days:7,label:'7 дн'};
+if(r.includes('замена'))return{days:14,label:'14 дн'};
+if(r.includes('30'))return{days:30,label:'30 дн'};
+if(r.includes('гарантийный ремонт')||r.includes('14'))return{days:14,label:'14 дн'};
+return null;
+}
+function computeReportAsOf(data){
+let max=null;const rows=(data['Сроки']&&data['Сроки'].rows)||[];
+rows.forEach(r=>{const d=parseDate(gf(r,'Дата предъявления требования'));const n=toNum(gf(r,'Дней требования'));if(d&&n!=null){const t=addDays(d,n);if(!max||t>max)max=t;}});
+return max;
+}
+function analyzeSroki(row){
+const req=gf(row,'Свойства серий.Требование клиента');
+const action=gf(row,'Свойства серий.Действия с товаром');
+const control=gf(row,'Контроль сроков (по требованию)');
+const dClaim=parseDate(gf(row,'Дата предъявления требования'));
+const dReturn=parseDate(gf(row,'Объект СО.Дата возврата от покупателя'));
+const daysClaim=toNum(gf(row,'Дней требования'));
+let overdueRep=toNum(gf(row,'Просрочено (дни)'));
+if(overdueRep==null){const dv=row['Д'];if(dv!=null&&String(dv).trim()!=='')overdueRep=toNum(dv);}
+const limit=claimLimit(req);
+const asOf=(dClaim&&daysClaim!=null)?addDays(dClaim,daysClaim):state.reportAsOf;
+let dev=null,adj=null;
+if(dClaim&&dReturn){
+dev=diffDays(dReturn,dClaim);
+if(Math.abs(dev)>CONFIG.RETURN_TOLERANCE&&limit&&asOf){
+const days=Math.max(0,diffDays(asOf,dReturn));
+adj={days:days,overdue:Math.max(0,days-limit.days),remaining:Math.max(0,limit.days-days)};
+}
+}
+const effOverdue=adj?adj.overdue:(overdueRep!=null?overdueRep:0);
+const isReturn=norm(action).includes('возврат покупателю');
+const resultDoc=gf(row,'Результат обращения документ');
+const hasResult=!!resultDoc;
+const agreed=gf(row,'Согласовано до:');
+const zp=gf(row,'Заявка на сервис Категория');
+const concl=gf(row,'Свойства серий.Техническое заключение');
+let group;
+if(hasResult)group='done';
+else if(effOverdue>0&&isReturn)group='return';
+else{const c=norm(control);
+if(c.includes('продление проверки качества'))group='pk';
+else if(c.includes('уведомить'))group='service';
+else if(c.includes('согласовать')&&c.includes('ремонт'))group='repair';
+else group='pk';}
+return{row,req,action,control,dClaim,dReturn,daysClaim,overdueRep,limit,dev,adj,effOverdue,isReturn,hasResult,resultDoc,agreed,zp,concl,group,serial:String(gf(row,'Объект СО.Уникальный номер')||'').trim(),product:String(gf(row,'Товар')||'').trim()};
+}
+function classifyConclusion(text, isShop){
+const t=norm(text);
+if(!t)return{tag:'Не заполнено',cls:'none',hint:''};
+if(/заменен|заменён|проведена замена|произведен ремонт|произведён ремонт|отремонтирован|выполнен ремонт|регулировк|очистк|восстановлен|просиликон|развоздуш|извлечение постороннего/.test(t)) {
+if (isShop) return {tag:'Готов к выдаче', cls:'done', hint:'Товар в ТЗ. Пригласите покупателя.'};
+return {tag:'Ожидает перемещения', cls:'warning', hint:'Работы выполнены, но товар не в ТЗ. Ожидайте поступления.'};
+}
+if(/отказ|не гарантийн|негарантийн|нарушени[ея] (правил|условий)|не является гарантийным|не подлежит/.test(t))
+return{tag:'Отказ',cls:'refusal',hint:'Свяжитесь с покупателем.'};
+return{tag:'Заключение СЦ',cls:'none',hint:'Ознакомьтесь с заключением.'};
+}
+function srokiOverdueBadge(a){
+if(a.adj){
+if(a.adj.overdue>0)return '<span class="obadge red">Просрочено '+a.adj.overdue+' дн.</span>';
+return '<span class="obadge green">Осталось '+a.adj.remaining+' дн.</span>';
+}
+if(a.overdueRep==null)return '<span class="obadge gray">Срок не указан</span>';
+if(a.overdueRep>0)return '<span class="obadge red">Просрочено '+a.overdueRep+' дн.</span>';
+return '<span class="obadge amber">Сегодня</span>';
+}
+function metaCell(label,val,cls){return '<div class="meta-cell"><span class="meta-label">'+esc(label)+'</span><span class="meta-value'+(cls?' '+cls:'')+'">'+esc(val)+'</span></div>';}
+function srokiMetaGrid(a){
+const wh = gf(a.row, 'Хранение.Склад') || 'не указан';
+const isShop = norm(wh).includes('торговыйзал') || norm(wh).includes('торговый зал');
+let h='<div class="meta-grid">';
+h+=metaCell('Склад', wh);
+h+=metaCell('Действие', a.action || '—');
+h+=metaCell('Требование', a.req || '—');
+if (!isShop) {
+h+=metaCell('Возврат',a.dReturn?fmtD(a.dReturn):'нет',!a.dReturn?'na':'');
+h+=metaCell('Норматив',a.limit?a.limit.label:'—');
+}
+h+=metaCell('День требования',a.daysClaim!=null?a.daysClaim+'-й':'—');
+if(a.agreed&&parseDate(a.agreed))h+=metaCell('Согласовано до',fmtD(parseDate(a.agreed)),'warn');
+let notes='';
+if(a.dev!=null && !isShop){const sign=a.dev>0?'+':'';
+if(Math.abs(a.dev)>CONFIG.RETURN_TOLERANCE&&a.adj)notes+='<span class="dev-chip">Сдвиг '+sign+a.dev+' дн. (от возврата)</span>';
+}
+if(notes)h+='<div class="meta-note">'+notes+'</div>';
+return h+'</div>';
+}
+function conclBlock(text,forceOpen,isShop){
+const c=classifyConclusion(text, isShop);
+if(!text)return '<div class="concl"><div class="concl-empty">Заключение СЦ не заполнено</div></div>';
+const long=String(text).length>160||String(text).split('\n').length>2;
+let h='<div class="concl"><div class="concl-label">Заключение <span class="concl-tag '+c.cls+'">'+c.tag+'</span></div>';
+h+='<div class="concl-text'+(long&&!forceOpen?' clamped':'')+'">'+esc(text)+'</div>';
+if(long)h+='<button class="concl-toggle">'+(forceOpen?'Свернуть':'Показать полностью')+'</button>';
+return h+'</div>';
+}
+function kv(label,val,muted,wide){return '<div class="kv'+(muted?' muted':'')+(wide?' wide':'')+'"><div class="kv-label">'+esc(label)+'</div><div class="kv-value">'+fmtVal(val)+'</div></div>';}
+const SROKI_SURFACED=['объект со.уникальный номер','товар','свойства серий.требование клиента','свойства серий.действия с товаром','контроль сроков (по требованию)','дата предъявления требования','объект со.дата возврата от покупателя','просрочено (дни)','д','дней требования','свойства серий.техническое заключение','контрагент магазин','хранение.склад'];
+const SERVICE_KEYS=['резидент рб','док возврата.опт','счет серий','хранение.качество','серия.статус','серия.договор поставщика','уведомлять поставщика о возврате','хранение.поставщик.резидент рб','2.6. договора','бренд','объект со.номер гарантийного талона'];
+function remainingKv(row,surfaced){
+let main='',serv='';
+Object.keys(row).forEach(k=>{
+const nk=norm(k);if(surfaced.includes(nk))return;
+const v=row[k];if(v==null||String(v).trim()===''||['-','---','—'].includes(String(v).trim()))return;
+const item=kv(k,v,SERVICE_KEYS.includes(nk));
+if(SERVICE_KEYS.includes(nk))serv+=item;else main+=item;
+});
+return (main||serv)?'<div class="kv-grid">'+main+serv+'</div>':'';
+}
+function renderSrokiCard(a){
+const wh = gf(a.row, 'Хранение.Склад') || 'не указан';
+const isShop = norm(wh).includes('торговыйзал') || norm(wh).includes('торговый зал');
+const cc=classifyConclusion(a.concl, isShop);
+const isAlert=a.group==='return' && !isShop;
+const gmeta=SROKI_GROUPS.find(g=>g.key===a.group)||SROKI_GROUPS[1];
+let headChips='';
+if(a.zp&&norm(a.zp)!=='---')headChips+='<span class="chip zp">Защита+</span>';
+if(a.isReturn&&!isAlert)headChips+='<span class="chip ret">К возврату</span>';
+if(a.hasResult)headChips+='<span class="chip doc">'+(norm(a.resultDoc).includes('акт')?'Акт':'РКО')+'</span>';
+headChips+=srokiOverdueBadge(a);
+let h='<div class="rcard'+(a.group==='done'?' resolved':'')+'">';
+h+='<div class="rcard-head"><div class="rcard-main"><div class="serial-row"><span class="rcard-serial" data-serial="'+esc(a.serial)+'">'+esc(a.serial||'Нет УН')+'</span><button class="copy-btn" data-serial="'+esc(a.serial)+'">Копировать</button></div><div class="rcard-product">'+esc(a.product)+'</div></div><div class="rcard-badges">'+headChips+'<span class="rcard-caret">▼</span></div></div>';
+let taskCls=isAlert?'critical':gmeta.cls;
+let taskText=isAlert?'Срок нарушен — выдайте товар':(a.control||a.req||gmeta.title);
+let taskHint = isAlert ? cc.hint : '';
+if (a.group === 'return') {
+if (isShop) { taskCls='critical'; taskText='Срок нарушен — выдайте товар'; taskHint='Товар в ТЗ. Пригласите покупателя.'; }
+else { taskCls='critical'; taskText='Срок нарушен — товар на складе'; taskHint='Товар на складе ('+wh+'). Ожидайте поступления в ТЗ.'; }
+} else if (isShop && !a.hasResult && a.group !== 'done') {
+taskCls='warning'; taskText='Товар в торговом зале'; taskHint='Ожидает отгрузки или действий.';
+}
+h+='<div class="task-band '+taskCls+'"><div class="task-ic">'+(a.group==='service'?'✉':'☎')+'</div><div class="task-body"><span class="task-label">'+(isAlert?'Срочно':'Задача')+'</span><span class="task-text">'+esc(taskText)+'</span>'+(taskHint?'<span class="task-hint">'+esc(taskHint)+'</span>':'')+'</div></div>';
+h+=srokiMetaGrid(a);
+h+=conclBlock(a.concl,isAlert,isShop);
+h+='<div class="rcard-details">'+remainingKv(a.row,SROKI_SURFACED)+'</div></div>';
+return h;
+}
+function kontrolGroupKey(row){
+const t=norm(gf(row,'На контроль + Ошибки'));
+if(t.includes('купон'))return'coupon';
+if(t.includes('нет текущего заказа'))return'noorder';
+if(t.includes('нет движения'))return'nomove';
+if(t.includes('после сервиса'))return'aftersc';
+if(t.includes('склад магазина')||t.includes('без движения'))return'shopstock';
+return'other';
+}
+function renderKontrolCard(row){
+const serial=String(gf(row,'Объект СО.Уникальный номер')||'').trim();
+const product=String(gf(row,'Товар')||'').trim();
+const days=toNum(gf(row,'Покупатель.С начала дней'));
+const gk=kontrolGroupKey(row);
+const gmeta=KONTROL_GROUPS.find(g=>g.key===gk)||KONTROL_GROUPS[5];
+const wh=String(gf(row,'Хранение.Склад')||'не указан');
+const action = gf(row, 'Свойства серий.Действия с товаром') || '—';
+const req = gf(row, 'Свойства серий.Требование клиента') || '—';
+const isShop=norm(wh).includes('торговыйзал')||norm(wh).includes('торговый зал')||norm(gf(row,'Группа склада')).includes('магазинов');
+const defect=gf(row,'Объект СО.Заявленный дефект');
+const concl=gf(row,'Свойства серий.Техническое заключение');
+const agreed=gf(row,'До какой даты согласован ремонт с клиентом');
+let dbadge=days!=null?'<span class="obadge '+(days>30?'red':days>14?'amber':'gray')+'">'+days+' дн.</span>':'<span class="obadge gray">—</span>';
+let h='<div class="rcard">';
+h+='<div class="rcard-head"><div class="rcard-main"><div class="serial-row"><span class="rcard-serial" data-serial="'+esc(serial)+'">'+esc(serial||'Нет УН')+'</span><button class="copy-btn" data-serial="'+esc(serial)+'">Копировать</button></div><div class="rcard-product">'+esc(product)+'</div></div><div class="rcard-badges"><span class="chip wh'+(isShop?' shop':'')+'">'+(isShop?'ТЗ':'Склад')+'</span>'+dbadge+'<span class="rcard-caret">▼</span></div></div>';
+let taskText = gmeta.title;
+let taskHint = (isShop && gk === 'shopstock') ? '' : gmeta.instr;
+if (gk === 'shopstock') {
+if (isShop) { taskText='Товар в ТЗ — отгрузите в ЦС'; taskHint='Оформите перемещение в 1С.'; }
+else { taskText='Ожидает действий на складе'; taskHint='Товар не в ТЗ. Проверьте статус перемещения.'; }
+}
+h+='<div class="task-band '+gmeta.cls+'"><div class="task-ic">🛠</div><div class="task-body"><span class="task-label">Задача</span><span class="task-text">'+esc(taskText)+'</span>'+(taskHint?'<span class="task-hint">'+esc(taskHint)+'</span>':'')+'</div></div>';
+let mg='<div class="meta-grid">';
+mg += metaCell('Склад', wh);
+mg += metaCell('Действие', action);
+mg += metaCell('Требование', req);
+if(agreed&&parseDate(agreed)) mg+=metaCell('Согласовано',fmtD(parseDate(agreed)),'warn');
+mg+='</div>';
+h+=mg;
+if(defect){const long=String(defect).length>160;h+='<div class="concl"><div class="concl-label">Заявленный дефект</div><div class="concl-text'+(long?' clamped':'')+'">'+esc(defect)+'</div>'+(long?'<button class="concl-toggle">Показать полностью</button>':'')+'</div>';}
+h+=conclBlock(concl,false,isShop);
+const K_SURFACED=['контрагент магазин','на контроль + ошибки','объект со.уникальный номер','товар','покупатель.с начала дней','объект со.заявленный дефект','свойства серий.техническое заключение','покупатель.этап','ремонт.этап','хранение.склад','группа склада','дата предъявления требования','до какой даты согласован ремонт с клиентом', 'свойства серий.действия с товаром', 'свойства серий.требование клиента'];
+h+='<div class="rcard-details">'+remainingKv(row,K_SURFACED)+'</div></div>';
+return h;
+}
+function getSerialNumber(e){return String(gf(e,'Объект СО.Уникальный номер','Уникальный номер серии','УН серии','УН','Серийный номер','SN','Номер серии','Уникальный номер','Серия')||'').trim();}
+function getProductName(e){return String(gf(e,'Товар','Номенклатура','Наименование','Объект СО.Наименование')||'').trim();}
+function renderGenericCard(e,catKey){
+const serial=getSerialNumber(e),product=getProductName(e);
+const cat=ERROR_CATEGORIES.find(c=>c.key===catKey);const type=cat?cat.type:'info';
+let quickView = '';
+let taskText = cat ? cat.title : 'Ошибка';
+let taskHint = '';
+if (catKey === 'Даты') {
+const dReturn = gf(e, 'Объект СО.Дата возврата от покупателя');
+const dWarranty = gf(e, 'Объект СО.Дата продажи по гарантийному талону');
+const diff = gf(e, 'Разн. дн');
+const dReturnSale = gf(e, 'Объект СО.Дата продажи при возврате');
+const isError = !dReturn || !dWarranty || String(diff).startsWith('-');
+if (isError) { taskText='Ошибка в датах (проверьте!)'; taskHint='Разница отрицательная или дата отсутствует.'; }
+quickView = `<div class="quick-view">
+<div class="qv-cell"><span class="qv-label">Возврат от покуп.</span><span class="qv-value ${!dReturn?'red':''}">${fmtVal(dReturn) || 'НЕТ'}</span></div>
+<div class="qv-cell"><span class="qv-label">Продажа по ГТ</span><span class="qv-value ${!dWarranty?'red':''}">${fmtVal(dWarranty) || 'НЕТ'}</span></div>
+<div class="qv-cell"><span class="qv-label">Разница (дн)</span><span class="qv-value ${isError?'red':''}">${fmtVal(diff) || '—'}</span></div>
+<div class="qv-cell"><span class="qv-label">Продажа при возвр.</span><span class="qv-value">${fmtVal(dReturnSale) || '—'}</span></div>
+</div>`;
+}
+else if (catKey === 'Купон') {
+const action = gf(e, 'Свойства серий.Действия с товаром');
+const doc = gf(e, 'Покупатель.Док регистратор') || gf(e, 'Покупатель.Документ расчет') || gf(e, 'Расчет с покупателем');
+const isConflict = action && norm(action).includes('купон') && doc;
+if (isConflict) { taskText='Купон не выдан, но есть расчет'; taskHint='Проверьте действие, возможно клиенту вернули деньги/товар.'; }
+quickView = `<div class="quick-view">
+<div class="qv-cell"><span class="qv-label">Действие с товаром</span><span class="qv-value ${isConflict?'red':''}">${esc(action || '—')}</span></div>
+<div class="qv-cell"><span class="qv-label">Документ / Расчет</span><span class="qv-value">${esc(doc || '—')}</span></div>
+</div>`;
+}
+else {
+const sklad = gf(e, 'Хранение.Склад') || gf(e, 'Склад') || '—';
+const action = gf(e, 'Свойства серий.Действия с товаром') || '—';
+quickView = `<div class="quick-view">
+<div class="qv-cell"><span class="qv-label">Склад</span><span class="qv-value">${esc(sklad)}</span></div>
+<div class="qv-cell"><span class="qv-label">Действие</span><span class="qv-value">${esc(action)}</span></div>
+</div>`;
+}
+let fields='';
+Object.keys(e).forEach(k=>{
+const v=e[k];if(v==null||String(v).trim()===''||['-','---','—'].includes(String(v).trim()))return;
+const nk=norm(k);
+if(['контрагент магазин','объект со.уникальный номер','товар','номенклатура','наименование'].includes(nk))return;
+fields+=kv(k,v,SERVICE_KEYS.includes(nk),String(v).length>120);
+});
+let h = `<div class="rcard">
+<div class="rcard-head">
+<div class="rcard-main">
+<div class="serial-row"><span class="rcard-serial" data-serial="${esc(serial)}">${esc(serial||'Нет УН')}</span><button class="copy-btn" data-serial="${esc(serial)}">Копировать</button></div>
+<div class="rcard-product">${esc(product)}</div>
+</div>
+<div class="rcard-badges">
+<span class="chip cat">${cat ? cat.title : ''}</span>
+<span class="rcard-caret">▼</span>
+</div>
+</div>
+<div class="task-band warning">
+<div class="task-ic">⚠</div>
+<div class="task-body">
+<span class="task-label">Задача</span>
+<span class="task-text">${esc(taskText)}</span>
+${taskHint ? `<span class="task-hint">${esc(taskHint)}</span>` : ''}
+</div>
+</div>
+${quickView}
+`;
+if(fields) h+=`<div class="rcard-details">${fields}</div>`;
+return h+'</div>';
+}
+function createFullTable(errors){
+if(!errors||!errors.length)return'';
+const set=new Set();errors.forEach(e=>Object.keys(e).forEach(k=>{const v=e[k];if(v!=null&&String(v).trim()&&String(v)!=='-'&&String(v)!=='---')set.add(k);}));
+const headers=[...set];
+let h='<div class="table-wrapper"><table class="error-table"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>';
+errors.forEach(e=>{h+='<tr>'+headers.map(k=>{
+const v=e[k];if(v==null||String(v).trim()===''||['-','---'].includes(String(v).trim()))return'<td></td>';
+const f=fmtVal(v);const nk=norm(k);
+const isSerial=['объект со.уникальный номер','уникальный номер серии','ун серии','ун','серийный номер','sn','номер серии'].includes(nk);
+if(isSerial)return'<td class="serial-cell" data-serial="'+esc(String(v))+'">'+f+'</td>';
+return'<td>'+f+'</td>';}).join('')+'</tr>';});
+return h+'</tbody></table></div>';
+}
+function parseShops(data){
+const shopsSheet=data['Образец магазинов'];if(!shopsSheet||!shopsSheet.rows)return;
+state.reportAsOf=computeReportAsOf(data);
+const errorsMap=new Map();
+ERROR_CATEGORIES.forEach(cat=>{
+const sheet=data[cat.key];if(!sheet||!sheet.rows)return;
+const nameCol=sheet.headers.find(h=>norm(h).includes('контрагент')||norm(h).includes('торговая')||norm(h).includes('магазин'));
+if(!nameCol)return;
+sheet.rows.forEach(row=>{
+const name=String(row[nameCol]||'').trim();if(!name)return;
+if(!errorsMap.has(name))errorsMap.set(name,{});
+const se=errorsMap.get(name);if(!se[cat.key])se[cat.key]=[];se[cat.key].push(row);
+});
+});
+state.shops=shopsSheet.rows.map(row=>{
+const name=String(row['Контрагент магазин']||row['Торговая точка']||'').trim();if(!name)return null;
+const city=String(row['Город']||'').trim();
+const address=[city,row['Адрес']||row['Улица']].filter(Boolean).join(', ');
+const errors=errorsMap.get(name)||{};
+let total=0;Object.values(errors).forEach(a=>total+=a.length);
+const sroki=(errors['Сроки']||[]).map(analyzeSroki);
+const kontrol=errors['Контроль']||[];
+const srokiOverdue=sroki.filter(a=>a.effOverdue>0).length;
+const returnAlert=sroki.filter(a=>a.group==='return').length;
+const maxOverdue=sroki.reduce((m,a)=>Math.max(m,a.effOverdue),0);
+const hasCritical=sroki.length>0||kontrol.length>0;
+const status=total===0?'ok':(hasCritical?'error':'warning');
+return{id:'s_'+name,name,city,address,errors,totalErrors:total,status,sroki,kontrol,srokiOverdue,returnAlert,maxOverdue,hasCritical};
+}).filter(Boolean);
+sortShops();updateStats();applyFilters();
+applyPersonalMode();
+}
+
+/* ===== ПЕРСОНАЛЬНЫЙ РЕЖИМ ===== */
+let personalMode = false;
+function normShop(s){return String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
+function findShopByName(name){
+  const n = normShop(name);
+  if(!n) return null;
+  let best=null, bestScore=0;
+  state.shops.forEach(sh=>{
+    const c = normShop(sh.name);
+    if(!c) return;
+    let score=0;
+    if(c===n) score=100;
+    else if(c.includes(n)||n.includes(c)) score=60+Math.min(c.length,n.length);
+    if(score>bestScore){bestScore=score;best=sh;}
+  });
+  return bestScore>=60?best:null;
+}
+function showPersonalBanner(shop){
+  let b=document.getElementById('personalBanner');
+  if(!b){
+    b=document.createElement('div');
+    b.id='personalBanner';
+    b.className='personal-banner';
+    document.querySelector('.main-content').prepend(b);
+  }
+  b.innerHTML='<span class="pb-name">🏪 Ваш магазин: '+esc(shop.name)+(shop.city?' · '+esc(shop.city):'')+'</span>'+
+    '<button class="pb-refresh" onclick="manualRefresh()">↻ Обновить</button>';
+}
+function applyPersonalMode(){
+  if(personalMode && state.selectedShop){ showPersonalBanner(state.selectedShop); return; }
+  if(!PRESET_SHOP || PAGE_ROLE==='admin') return;
+  const target=findShopByName(PRESET_SHOP);
+  if(target){
+    personalMode=true;
+    document.body.classList.add('personal');
+    selectShop(target.id);
+    showPersonalBanner(target);
+  } else {
+    showToast('Магазин «'+PRESET_SHOP+'» не найден в базе — показаны все');
+  }
+}
+
+function sortShops(){
+state.shops.sort((a,b)=>{
+const pa=state.pins.has(a.name)?0:1,pb=state.pins.has(b.name)?0:1;
+if(pa!==pb)return pa-pb;
+if(a.totalErrors>0&&b.totalErrors===0)return-1;
+if(a.totalErrors===0&&b.totalErrors>0)return 1;
+return a.name.localeCompare(b.name,'ru');
+});
+}
+function updateStats(){DOM.totalCount.textContent=state.shops.length;DOM.errorCount.textContent=state.shops.filter(s=>s.totalErrors>0).length;}
+function applyFilters(){
+let f=[...state.shops];const q=state.searchQuery.toLowerCase().trim();
+if(q.length>=2){f=f.filter(s=>{
+if(s.name.toLowerCase().includes(q))return true;
+if(!state.deepSearch)return false;
+if(s.address&&s.address.toLowerCase().includes(q))return true;
+for(const k in s.errors)for(const row of s.errors[k])if(Object.values(row).some(v=>String(v).toLowerCase().includes(q)))return true;
+return false;});}
+if(state.activeFilter==='errors')f=f.filter(s=>s.totalErrors>0);
+else if(state.activeFilter==='clean')f=f.filter(s=>s.totalErrors===0);
+state.filteredShops=f;renderShopList();
+if(state.selectedShop&&!f.find(s=>s.id===state.selectedShop.id))clearSelectedShop();
+}
+function renderShopList(){
+if(!state.filteredShops.length){DOM.shopsList.innerHTML='<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:13px;">Нет результатов</div>';return;}
+const frag=document.createDocumentFragment();
+state.filteredShops.forEach(shop=>{
+const el=document.createElement('div');
+el.className='shop-item'+(state.selectedShop&&state.selectedShop.id===shop.id?' selected':'');
+el.dataset.id=shop.id;el.setAttribute('role','button');el.tabIndex=0;
+const badge=shop.totalErrors===0?'badge-clean':(shop.status==='error'?'badge-error':'badge-warning');
+const pinned=state.pins.has(shop.name);
+el.innerHTML='<div class="shop-status '+shop.status+'"></div><div class="shop-name-wrap" title="'+esc(shop.name)+'"><div class="shop-name">'+highlight(shop.name,state.searchQuery)+'</div>'+(shop.city?'<div class="shop-city">'+esc(shop.city)+'</div>':'')+'</div><button class="pin-btn'+(pinned?' pinned':'')+'">'+(pinned?'★':'☆')+'</button><div class="shop-badge '+badge+'">'+shop.totalErrors+'</div>';
+el.addEventListener('click',e=>{if(e.target.closest('.pin-btn')){togglePin(shop.name);return;}selectShop(shop.id);});
+el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectShop(shop.id);}});
+frag.appendChild(el);
+});
+DOM.shopsList.innerHTML='';DOM.shopsList.appendChild(frag);
+}
+function togglePin(name){if(state.pins.has(name))state.pins.delete(name);else state.pins.add(name);savePins();sortShops();applyFilters();}
+function groupBlock(meta,rows,renderFn){
+if(!rows.length)return'';
+const serials=rows.map(r=>r.serial||getSerialNumber(r.row||r)).filter(Boolean).join('|');
+let h='<div class="group '+meta.cls+(meta.collapsed?'':' expanded')+'" data-group="'+meta.key+'">';
+h+='<div class="group-head"><span class="group-caret">▼</span><span class="group-title">'+esc(meta.title)+'</span><span class="group-count">'+rows.length+'</span><button class="copy-all-btn" data-serials="'+esc(serials)+'">Все УН</button></div>';
+if(meta.instr)h+='<div class="group-instr">'+esc(meta.instr)+'</div>';
+h+='<div class="group-body">'+rows.map(renderFn).join('')+'</div></div>';
+return h;
+}
+function catAnchor(key,title,count,extra){
+return '<div class="category-anchor"><span class="cat-ic">'+catIcon(key)+'</span><span class="cat-title">'+esc(title)+'</span><span class="cat-count">'+count+'</span>'+(extra||'')+'</div>';
+}
+function renderSrokiSection(shop){
+const groups={};SROKI_GROUPS.forEach(g=>groups[g.key]=[]);
+shop.sroki.forEach(a=>{(groups[a.group]||groups.pk).push(a);});
+Object.values(groups).forEach(arr=>arr.sort((a,b)=>b.effOverdue-a.effOverdue||(b.daysClaim||0)-(a.daysClaim||0)));
+let h='<div class="error-category-section" id="section-Сроки" style="'+catStyle('Сроки')+'">'+catAnchor('Сроки','Сроки',shop.sroki.length);
+SROKI_GROUPS.forEach(g=>{h+=groupBlock(g,groups[g.key],renderSrokiCard);});
+return h+'</div>';
+}
+function renderKontrolSection(shop){
+const groups={};KONTROL_GROUPS.forEach(g=>groups[g.key]=[]);
+shop.kontrol.forEach(row=>{groups[kontrolGroupKey(row)].push(row);});
+Object.values(groups).forEach(arr=>arr.sort((a,b)=>(toNum(gf(b,'Покупатель.С начала дней'))||0)-(toNum(gf(a,'Покупатель.С начала дней'))||0)));
+let h='<div class="error-category-section" id="section-Контроль" style="'+catStyle('Контроль')+'">'+catAnchor('Контроль','Контроль',shop.kontrol.length);
+KONTROL_GROUPS.forEach(g=>{h+=groupBlock(g,groups[g.key],renderKontrolCard);});
+return h+'</div>';
+}
+function renderOtherSection(shop,cat){
+const errors=shop.errors[cat.key];if(!errors||!errors.length)return'';
+const content=state.currentView==='table'?createFullTable(errors):errors.map(e=>renderGenericCard(e,cat.key)).join('');
+let h='<div class="error-category-section" id="section-'+cat.key+'" style="'+catStyle(cat.key)+'">'+catAnchor(cat.key,cat.title,errors.length,'<button class="copy-all-btn" data-serials="'+esc(errors.map(getSerialNumber).filter(Boolean).join('|'))+'">Все УН</button>');
+h+='<div class="section-body">'+content;
+if(FAQ[cat.key])h+='<details class="faq-inline"><summary style="cursor:pointer;color:var(--primary);font-size:12px;font-weight:500;">Инструкция: что делать</summary><div class="faq-content" style="margin-top:8px;font-size:13px;color:var(--text-sec);">'+FAQ[cat.key]+'</div></details>';
+return h+'</div></div>';
+}
+function renderShopSummary(shop){
+const other=shop.totalErrors-shop.sroki.length-shop.kontrol.length;
+let h='<div class="shop-summary">';
+h+='<div class="stat-item '+(shop.srokiOverdue>0?'critical':shop.sroki.length?'warning':'')+'" data-jump="Сроки"><div class="stat-value">'+shop.sroki.length+'</div><div class="stat-label">Сроки</div><div class="stat-sub">'+(shop.srokiOverdue?'просрочено: '+shop.srokiOverdue:'в норме')+'</div></div>';
+h+='<div class="stat-item '+(shop.kontrol.length?'critical':'')+'" data-jump="Контроль"><div class="stat-value">'+shop.kontrol.length+'</div><div class="stat-label">Контроль</div><div class="stat-sub">'+(shop.kontrol.length?'требует действий':'в норме')+'</div></div>';
+h+='<div class="stat-item '+(other>0?'info':'')+'"><div class="stat-value">'+other+'</div><div class="stat-label">Прочее</div><div class="stat-sub">Фото · Даты · ПФ</div></div>';
+if(shop.returnAlert>0)h+='<div class="summary-alert" data-jump="Сроки">⚠ '+shop.returnAlert+' тов. к возврату с нарушенным сроком</div>';
+DOM.shopSummaryContainer.innerHTML=h+'</div>';
+DOM.shopSummaryContainer.style.display='block';
+DOM.shopSummaryContainer.querySelectorAll('[data-jump]').forEach(el=>el.addEventListener('click',()=>jumpTo(el.dataset.jump)));
+}
+function jumpTo(catKey){
+const t=document.getElementById('section-'+catKey);if(!t)return;
+const cont=DOM.categoriesContainer;
+const y=t.getBoundingClientRect().top-cont.getBoundingClientRect().top+cont.scrollTop-stickyNavH-10;
+cont.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+}
+function updateStickyOffset(){
+const nav=DOM.errorNavContainer;
+stickyNavH=(nav&&nav.style.display!=='none')?nav.offsetHeight:0;
+DOM.categoriesContainer.style.setProperty('--sticky-offset',stickyNavH+'px');
+}
+function updateScrollSpy(){
+const chips=DOM.errorNavContainer.querySelectorAll('.error-chip');
+if(!chips.length)return;
+const cTop=DOM.categoriesContainer.getBoundingClientRect().top;
+const limit=stickyNavH+28;
+let current=null;
+DOM.errorSectionsContainer.querySelectorAll('.error-category-section').forEach(sec=>{
+if(sec.getBoundingClientRect().top-cTop<=limit)current=sec.id.replace('section-','');
+});
+chips.forEach(ch=>ch.classList.toggle('active',ch.dataset.category===current));
+}
+function renderErrors(shop){
+renderShopSummary(shop);
+const chips=[];
+if(shop.sroki.length)chips.push({key:'Сроки',cls:shop.srokiOverdue?'is-critical':'is-warning',count:shop.sroki.length});
+if(shop.kontrol.length)chips.push({key:'Контроль',cls:'is-critical',count:shop.kontrol.length});
+ERROR_CATEGORIES.forEach(c=>{if(c.key==='Сроки'||c.key==='Контроль')return;const n=(shop.errors[c.key]||[]).length;if(n)chips.push({key:c.key,cls:c.type==='critical'?'is-critical':'',count:n});});
+DOM.errorNavContainer.style.display=chips.length?'block':'none';
+DOM.errorNavContainer.innerHTML=chips.length?'<div class="error-nav">'+chips.map(c=>'<span class="error-chip '+c.cls+'" style="'+catStyle(c.key)+'" data-category="'+c.key+'">'+catIcon(c.key)+' '+c.key+' <span class="count">'+c.count+'</span></span>').join('')+'</div>':'';
+DOM.errorNavContainer.querySelectorAll('.error-chip').forEach(ch=>ch.addEventListener('click',()=>jumpTo(ch.dataset.category)));
+if(!shop.totalErrors){DOM.errorSectionsContainer.innerHTML='<div class="empty-state"><h3>Ошибок нет</h3><p>Все показатели в норме</p></div>';updateStickyOffset();return;}
+let html='';
+if(state.currentView==='table'){
+ERROR_CATEGORIES.forEach(cat=>{const errs=shop.errors[cat.key];if(!errs||!errs.length)return;
+html+='<div class="error-category-section" id="section-'+cat.key+'" style="'+catStyle(cat.key)+'">'+catAnchor(cat.key,cat.title,errs.length)+createFullTable(errs)+'</div>';});
+}else{
+if(shop.sroki.length)html+=renderSrokiSection(shop);
+if(shop.kontrol.length)html+=renderKontrolSection(shop);
+ERROR_CATEGORIES.forEach(cat=>{if(cat.key==='Сроки'||cat.key==='Контроль')return;html+=renderOtherSection(shop,cat);});
+}
+DOM.errorSectionsContainer.innerHTML=html;
+bindCardEvents();
+updateStickyOffset();
+updateScrollSpy();
+}
+function bindCardEvents(){
+const root=DOM.errorSectionsContainer;
+root.querySelectorAll('.group-head').forEach(gh=>gh.addEventListener('click',e=>{if(e.target.closest('.copy-all-btn'))return;gh.closest('.group').classList.toggle('expanded');}));
+root.querySelectorAll('.copy-all-btn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const s=(b.dataset.serials||'').split('|').filter(Boolean);if(!s.length){showToast('Нет номеров');return;}copyText(s.join('\n'),'Скопировано '+s.length+' УН');}));
+root.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',e=>{
+e.stopPropagation();const s=b.dataset.serial;if(!s){showToast('Номер не указан');return;}
+copyText(s,'Скопировано: '+s);
+b.textContent='Готово';setTimeout(()=>b.textContent='Копировать',1200);
+}));
+root.querySelectorAll('.rcard-head').forEach(hd=>hd.addEventListener('click',e=>{if(e.target.closest('.rcard-serial')||e.target.closest('.copy-btn'))return;hd.closest('.rcard').classList.toggle('expanded');}));
+root.querySelectorAll('.rcard-serial[data-serial],.serial-cell[data-serial]').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();const s=el.dataset.serial;if(s)copyText(s,'Скопировано: '+s);}));
+root.querySelectorAll('.concl-toggle').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const t=b.previousElementSibling;if(t&&t.classList.contains('concl-text')){const cl=t.classList.toggle('clamped');b.textContent=cl?'Показать полностью':'Свернуть';}}));
+}
+function selectShop(shopId){
+const shop=state.shops.find(s=>s.id===shopId);if(!shop)return;
+state.selectedShop=shop;state.lastShop=shop.name;
+try{localStorage.setItem(CONFIG.LAST_KEY,shop.name);}catch(e){}
+DOM.shopsList.querySelectorAll('.shop-item').forEach(el=>el.classList.toggle('selected',el.dataset.id===shopId));
+DOM.selectedShopName.textContent=shop.name;DOM.selectedShopAddress.textContent=shop.address||'';
+DOM.exportBtn.disabled=false;DOM.startState.innerHTML='';DOM.emptyState.style.display='none';
+DOM.errorNavContainer.style.display='block';DOM.errorSectionsScroll.style.display='block';
+renderErrors(shop);
+DOM.categoriesContainer.scrollTop=0;
+updateStickyOffset();updateScrollSpy();
+}
+function clearSelectedShop(){
+state.selectedShop=null;DOM.selectedShopName.textContent='Выберите магазин';DOM.selectedShopAddress.textContent='';
+DOM.exportBtn.disabled=true;DOM.errorNavContainer.style.display='none';DOM.errorSectionsScroll.style.display='none';
+DOM.shopSummaryContainer.innerHTML='';renderStartScreen();
+}
+function renderStartScreen(){
+if(state.selectedShop){DOM.startState.innerHTML='';return;}
+const last=state.lastShop?state.shops.find(s=>s.name===state.lastShop):null;
+const top=state.shops.filter(s=>s.totalErrors>0).slice(0,5);
+let h='<div class="start-screen"><h3>Мониторинг ошибок</h3><div class="sub">Найдите магазин слева или выберите из списка ниже.</div>';
+if(last)h+='<button class="continue-btn" data-shop="'+esc(last.id)+'">Продолжить: '+esc(last.name)+'<span class="shop-badge '+(last.status==='error'?'badge-error':'badge-warning')+'">'+last.totalErrors+'</span></button>';
+if(top.length){h+='<div class="sub" style="margin-bottom:12px;font-weight:600;color:var(--text-main);">Требуют внимания:</div><div class="top-shops">'+top.map(s=>'<button class="top-shop-btn" data-shop="'+esc(s.id)+'"><div style="display:flex;align-items:center;gap:8px;"><div class="shop-status '+s.status+'"></div>'+esc(s.name)+'</div><span class="shop-badge '+(s.status==='error'?'badge-error':'badge-warning')+'">'+s.totalErrors+'</span></button>').join('')+'</div>';}
+DOM.startState.innerHTML=h+'</div>';
+DOM.startState.querySelectorAll('[data-shop]').forEach(b=>b.addEventListener('click',()=>selectShop(b.dataset.shop)));
+}
+function switchView(v){state.currentView=v;DOM.viewBtns.forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(state.selectedShop)renderErrors(state.selectedShop);}
+function getDataFingerprint(data){
+try{if(!data)return null;const f={t:0,e:0,c:'',k:{}};const sh=data['Образец магазинов'];
+if(sh&&sh.rows){f.t=sh.rows.length;f.c=sh.rows.map(r=>String(r['Контрагент магазин']||r['Торговая точка']||'').trim()).filter(Boolean).sort().join('|');}
+ERROR_CATEGORIES.forEach(cat=>{const s=data[cat.key];const n=s&&s.rows?s.rows.length:0;f.k[cat.key]=n;f.e+=n;});
+return JSON.stringify(f);}catch(e){return null;}
+}
+function parseUpdateDate(data){
+const ds=data['Дата'];if(!ds)return null;
+const raw=ds.A1||ds['A1'];if(raw){const d=parseDate(raw);return{displayDate:d?fmtD(d):String(raw),rawValue:raw};}
+return null;
+}
+function isDataStale(o){if(!o||!o.displayDate)return true;const p=o.displayDate.split('.');if(p.length===3){const t=new Date(+p[2],+p[1]-1,+p[0]);return (Date.now()-t)/3600000>CONFIG.STALE_HOURS;}return false;}
+function showLoadError(){
+DOM.startState.innerHTML='<div class="empty-state"><h3>Ошибка загрузки</h3><p>Проверьте соединение</p><button class="refresh-btn" style="margin-top:16px;" id="retryBtn">Повторить</button></div>';
+const r=document.getElementById('retryBtn');if(r)r.addEventListener('click',()=>loadData());
+}
+async function loadData(silent){
+if(fetchController)fetchController.abort();
+fetchController=new AbortController();
+try{
+let data=Storage.get(CONFIG.CACHE_KEY);
+if(!data){
+if(!silent){DOM.startState.innerHTML='<div class="main-loader"><div class="loader-dots"><span></span><span></span><span></span></div>Загрузка данных...</div>';}
+const resp=await fetch(CONFIG.API_URL,{signal:fetchController.signal});
+if(!resp.ok)throw new Error('HTTP '+resp.status);
+data=await resp.json();Storage.set(CONFIG.CACHE_KEY,data);
+}
+state.allData=data;
+const ud=parseUpdateDate(data);
+if(ud&&ud.displayDate){
+state.lastUpdateTimestamp=ud.rawValue;
+DOM.updateDateContainer.style.display='flex';
+const stale=isDataStale(ud);
+DOM.updateDateContainer.innerHTML='<span class="ud-dot '+(stale?'ud-warn':'ud-ok')+'"></span><span class="ud-text">Обновлено: '+esc(ud.displayDate)+'</span><button class="refresh-btn" onclick="manualRefresh()">Обновить</button>';
+}
+state.lastFingerprint=getDataFingerprint(data);
+parseShops(data);
+if(!state.selectedShop)renderStartScreen();
+return data;
+}catch(e){
+if(e.name==='AbortError')return null;
+if(!silent)showToast('Ошибка загрузки');
+if(!state.allData)showLoadError();
+return null;
+}
+}
+async function manualRefresh(){
+showToast('Обновление...');
+Storage.remove(CONFIG.CACHE_KEY);
+const oldName=state.selectedShop?state.selectedShop.name:null;
+const data=await loadData(true);
+if(data){
+if(oldName){const s=state.shops.find(x=>x.name===oldName);if(s)selectShop(s.id);}
+showToast('Данные обновлены');
+}else showToast('Не удалось обновить');
+}
+window.manualRefresh=manualRefresh;
+async function autoRefreshData(){
+if(fetchController)fetchController.abort();
+fetchController=new AbortController();
+try{
+const resp=await fetch(CONFIG.API_URL,{signal:fetchController.signal});
+if(!resp.ok)return;
+const nd=await resp.json();
+const nud=parseUpdateDate(nd);
+const dateChanged=nud&&nud.rawValue!==state.lastUpdateTimestamp;
+const nf=getDataFingerprint(nd);
+const contentChanged=state.lastFingerprint!==nf;
+if(dateChanged||contentChanged){
+Storage.set(CONFIG.CACHE_KEY,nd);
+const oldName=state.selectedShop?state.selectedShop.name:null;
+state.allData=nd;state.lastFingerprint=nf;
+if(nud&&nud.displayDate){
+state.lastUpdateTimestamp=nud.rawValue;
+DOM.updateDateContainer.style.display='flex';
+const stale=isDataStale(nud);
+DOM.updateDateContainer.innerHTML='<span class="ud-dot '+(stale?'ud-warn':'ud-ok')+'"></span><span class="ud-text">Обновлено: '+esc(nud.displayDate)+'</span><button class="refresh-btn" onclick="manualRefresh()">Обновить</button>';
+}
+parseShops(nd);
+if(oldName){
+const s=state.shops.find(x=>x.name===oldName);
+if(s){const sc=DOM.categoriesContainer.scrollTop;selectShop(s.id);DOM.categoriesContainer.scrollTop=sc;}
+}else renderStartScreen();
+showToast('Данные обновлены');
+}
+}catch(e){if(e.name!=='AbortError')console.error('Auto-refresh:',e);}
+}
+function exportToExcel(){
+if(!state.selectedShop)return;const shop=state.selectedShop;const wb=XLSX.utils.book_new();
+ERROR_CATEGORIES.forEach(cat=>{
+const errs=shop.errors[cat.key];if(!errs||!errs.length)return;
+const hs=new Set();errs.forEach(r=>Object.keys(r).forEach(k=>hs.add(k)));const headers=[...hs];
+const aoa=[headers,...errs.map(r=>headers.map(h=>{let v=r[h];if(norm(h).includes('дат')){const d=parseDate(v);if(d)v=fmtD(d);}return v==null?'':v;}))];
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),cat.title.slice(0,31));
+});
+XLSX.writeFile(wb,shop.name.replace(/[^a-zа-я0-9]/gi,'_')+'.xlsx');
+showToast('Файл сохранен');
+}
+function hideSidebar(){state.sidebarHidden=true;DOM.sidebar.classList.add('hidden');DOM.hideSidebarBtn.style.display='none';DOM.showSidebarBtn.style.display='flex';try{localStorage.setItem(CONFIG.SIDEBAR_KEY,'1');}catch(e){}}
+function showSidebar(){state.sidebarHidden=false;DOM.sidebar.classList.remove('hidden');DOM.hideSidebarBtn.style.display='flex';DOM.showSidebarBtn.style.display='none';try{localStorage.setItem(CONFIG.SIDEBAR_KEY,'0');}catch(e){}}
+function init(){
+loadPins();
+try{state.lastShop=localStorage.getItem(CONFIG.LAST_KEY)||null;}catch(e){}
+try{if(localStorage.getItem(CONFIG.FONT_KEY)==='1'){document.body.classList.add('large-font');DOM.fontBtn.classList.add('active');}}catch(e){}
+DOM.searchInput.addEventListener('input',debounce(e=>{state.searchQuery=e.target.value.trim();DOM.searchClear.classList.toggle('visible',state.searchQuery.length>0);applyFilters();},200));
+DOM.searchClear.addEventListener('click',()=>{DOM.searchInput.value='';state.searchQuery='';DOM.searchClear.classList.remove('visible');applyFilters();DOM.searchInput.focus();});
+DOM.deepSearchCheckbox.addEventListener('change',e=>{state.deepSearch=e.target.checked;applyFilters();});
+DOM.filterTabs.forEach(tab=>tab.addEventListener('click',()=>{DOM.filterTabs.forEach(t=>t.classList.remove('active'));tab.classList.add('active');state.activeFilter=tab.dataset.filter;applyFilters();}));
+DOM.hideSidebarBtn.addEventListener('click',hideSidebar);
+DOM.showSidebarBtn.addEventListener('click',showSidebar);
+DOM.exportBtn.addEventListener('click',exportToExcel);
+DOM.viewBtns.forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+DOM.fontBtn.addEventListener('click',()=>{const on=document.body.classList.toggle('large-font');DOM.fontBtn.classList.toggle('active',on);try{localStorage.setItem(CONFIG.FONT_KEY,on?'1':'0');}catch(e){}});
+DOM.helpBtn.addEventListener('click',()=>DOM.helpModal.classList.add('open'));
+DOM.closeHelp.addEventListener('click',()=>DOM.helpModal.classList.remove('open'));
+DOM.helpModal.addEventListener('click',e=>{if(e.target===DOM.helpModal)DOM.helpModal.classList.remove('open');});
+let spyTick=false;
+DOM.categoriesContainer.addEventListener('scroll',()=>{
+DOM.scrollToTopBtn.classList.toggle('visible',DOM.categoriesContainer.scrollTop>300);
+if(spyTick)return;spyTick=true;requestAnimationFrame(()=>{spyTick=false;updateScrollSpy();});
+},{passive:true});
+DOM.scrollToTopBtn.addEventListener('click',()=>DOM.categoriesContainer.scrollTo({top:0,behavior:'smooth'}));
+document.addEventListener('keydown',e=>{
+if(e.ctrlKey&&e.code==='KeyB'){e.preventDefault();state.sidebarHidden?showSidebar():hideSidebar();}
+if(e.ctrlKey&&e.code==='KeyF'){e.preventDefault();DOM.searchInput.focus();}
+if(e.key==='Escape'&&DOM.helpModal.classList.contains('open'))DOM.helpModal.classList.remove('open');
+});
+window.addEventListener('resize',debounce(()=>{updateStickyOffset();updateScrollSpy();},150));
+if(darkMQ.addEventListener)darkMQ.addEventListener('change',()=>{if(state.selectedShop)renderErrors(state.selectedShop);});
+try{if(localStorage.getItem(CONFIG.SIDEBAR_KEY)==='1'){state.sidebarHidden=true;DOM.sidebar.classList.add('hidden');DOM.hideSidebarBtn.style.display='none';DOM.showSidebarBtn.style.display='flex';}}catch(e){}
+loadData().then(()=>setInterval(autoRefreshData,CONFIG.AUTO_REFRESH));
+}
+init();
+})();
+</script>
+<!-- ================= ЗИМНИЙ ЭФФЕКТ v4 (налипание на буквы и элементы) ================= -->
+<style>
+#winter-canvas{
+position:fixed; inset:0; width:100vw; height:100vh;
+pointer-events:none; z-index:2147483647; display:block;
+}
+</style>
+<script>
+(function(){
+let canvas = document.getElementById('winter-canvas');
+if(!canvas){
+canvas = document.createElement('canvas');
+canvas.id = 'winter-canvas';
+document.body.appendChild(canvas);
+}
+const ctx = canvas.getContext('2d');
+if(!ctx) return;
+const CFG = {
+snowCount: 55,
+sparkleEvery: 1200,
+stickEvery: 350,
+maxStuck: 45,
+stickLifeMs: 5000,
+stickFadeMs: 1800,
+maxAnchors: 500,
+surfaces: 'h1,h2,h3,h4,h5,p,span,a[href],button,input,li,label,td,th,[role="button"],[class*="btn"],[class*="card"],[class*="title"],[class*="label"],[class*="tag"],[class*="badge"],[class*="item"],[class*="name"],[class*="price"]'
+};
+let W=0, H=0, DPR=1;
+function resize(){
+DPR = Math.min(window.devicePixelRatio||1, 2);
+W = canvas.clientWidth || window.innerWidth;
+H = canvas.clientHeight || window.innerHeight;
+canvas.width = W*DPR; canvas.height = H*DPR;
+ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const snowSyms = ['❄','❅','❆','✻','✼','❋'];
+const sparkleSym = '✦';
+const flakes=[];
+function newFlake(init){
+return {
+x: rnd(0,W),
+y: init ? rnd(-H, H) : rnd(-30, -5),
+size: rnd(10, 16),
+vy: rnd(0.015, 0.04),
+swayAmp: rnd(15, 35),
+swaySpeed: rnd(0.0008, 0.0018),
+phase: rnd(0, 6.28),
+rot: rnd(0, 6.28),
+rotSpeed: rnd(-0.0008, 0.0008),
+alpha: rnd(0.5, 0.9),
+sym: snowSyms[Math.floor(Math.random()*snowSyms.length)],
+startX: 0
+};
+}
+for(let i=0;i<CFG.snowCount;i++){ const f=newFlake(true); f.startX=f.x; flakes.push(f); }
+function drawFlake(f){
+ctx.save();
+ctx.translate(f.x, f.y);
+ctx.rotate(f.rot);
+ctx.globalAlpha = f.alpha;
+ctx.fillStyle = '#b8d4ec';
+ctx.shadowColor = 'rgba(255,255,255,0.9)';
+ctx.shadowBlur = 1.5;
+ctx.font = f.size + 'px "Segoe UI Symbol", "Apple Color Emoji", serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(f.sym, 0, 0);
+ctx.restore();
+}
+const sparkles=[];
+function drawSparkle(s){
+const progress = s.t/s.dur;
+const a = Math.sin(progress*Math.PI);
+const size = 5 + 5*a;
+ctx.save();
+ctx.translate(s.x, s.y);
+ctx.rotate(s.rot);
+ctx.globalAlpha = a*0.85;
+ctx.fillStyle = '#ffffff';
+ctx.shadowColor = 'rgba(124,196,255,0.8)';
+ctx.shadowBlur = 6;
+ctx.font = size + 'px serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(sparkleSym, 0, 0);
+ctx.restore();
+}
+let anchors=[];
+function refreshAnchors(){
+anchors = [];
+const els = document.querySelectorAll(CFG.surfaces);
+for(const el of els){
+const r = el.getBoundingClientRect();
+if(r.width < 8 || r.height < 6) continue;
+if(r.top > H+40 || r.bottom < -40 || r.left > W+40 || r.right < -40) continue;
+if(r.width > W*0.9 && r.height > H*0.5) continue;
+try{
+const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+let node;
+while((node = walker.nextNode()) && anchors.length < CFG.maxAnchors){
+const txt = node.nodeValue;
+if(!txt || !txt.trim()) continue;
+const range = document.createRange();
+for(let i=0;i<txt.length && anchors.length<CFG.maxAnchors;i++){
+if(/\s/.test(txt[i])) continue;
+range.setStart(node, i);
+range.setEnd(node, i+1);
+const rects = range.getClientRects();
+for(const rc of rects){
+if(rc.width<=0 || rc.height<=0) continue;
+anchors.push({ el, dx: rc.left + rc.width/2 - r.left, dy: rc.top - r.top });
+}
+}
+}
+}catch(e){}
+if(anchors.length < CFG.maxAnchors){
+anchors.push({ el, dx: rnd(6, Math.max(7, r.width-6)) - 0, dy: 0, edge: true });
+}
+}
+}
+const stuck=[];
+function newStuck(){
+if(stuck.length>=CFG.maxStuck) return;
+refreshAnchors();
+if(!anchors.length) return;
+for(let t=0;t<10;t++){
+const a = anchors[Math.floor(Math.random()*anchors.length)];
+if(stuck.filter(s=>s.el===a.el).length >= 2) continue;
+stuck.push({
+el: a.el,
+dx: a.dx,
+dy: a.dy,
+size: rnd(8, 13),
+sym: snowSyms[Math.floor(Math.random()*snowSyms.length)],
+t: 0,
+rot: rnd(-0.35, 0.35)
+});
+return;
+}
+}
+function drawStuck(s){
+const r = s.el.getBoundingClientRect();
+if(r.width===0 || r.height===0) return false;
+if(r.bottom < -60 || r.top > H+60) return false;
+const total = CFG.stickLifeMs + CFG.stickFadeMs;
+let alpha = 1, scale = 1;
+if(s.t < 400){
+const p = s.t/400;
+alpha = p;
+scale = 0.5 + p*0.5;
+} else if(s.t > CFG.stickLifeMs){
+const p = (s.t - CFG.stickLifeMs)/CFG.stickFadeMs;
+alpha = 1 - p;
+scale = 1 - p*0.3;
+}
+const drawX = r.left + s.dx;
+const drawY = r.top + s.dy;
+ctx.save();
+ctx.translate(drawX, drawY - 2);
+ctx.rotate(s.rot);
+ctx.scale(scale, scale);
+ctx.globalAlpha = Math.max(0, alpha) * 0.7;
+ctx.fillStyle = '#c8dff0';
+ctx.shadowColor = 'rgba(255,255,255,0.9)';
+ctx.shadowBlur = 1;
+ctx.font = s.size + 'px "Segoe UI Symbol", "Apple Color Emoji", serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'bottom';
+ctx.fillText(s.sym, 0, 0);
+ctx.restore();
+return s.t < total;
+}
+let last = performance.now(), aS=0, aC=0, running=true;
+function frame(now){
+const dt = Math.min(now - last, 50);
+last = now;
+ctx.clearRect(0, 0, W, H);
+for(const f of flakes){
+f.phase += f.swaySpeed * dt;
+f.x = f.startX + Math.sin(f.phase) * f.swayAmp;
+f.y += f.vy * dt;
+f.rot += f.rotSpeed * dt;
+if(f.y > H + 20){
+Object.assign(f, newFlake(false));
+f.startX = f.x;
+}
+drawFlake(f);
+}
+aS += dt;
+if(aS > CFG.sparkleEvery){
+aS = 0;
+sparkles.push({ x: rnd(0,W), y: rnd(0,H), t: 0, dur: rnd(600, 1100), rot: rnd(0, 6.28) });
+}
+for(let i=sparkles.length-1;i>=0;i--){
+const s = sparkles[i];
+s.t += dt;
+if(s.t >= s.dur){ sparkles.splice(i,1); continue; }
+drawSparkle(s);
+}
+aC += dt;
+if(aC > CFG.stickEvery){
+aC = 0;
+newStuck();
+}
+for(let i=stuck.length-1;i>=0;i--){
+const s = stuck[i];
+s.t += dt;
+if(!drawStuck(s)) stuck.splice(i,1);
+}
+if(running) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', ()=>{
+if(document.hidden){ running = false; }
+else { running = true; last = performance.now(); requestAnimationFrame(frame); }
+});
+})();
+</script>
+<!-- ================= КОНЕЦ ЗИМНЕГО ЭФФЕКТА ================= -->
+<script>
+(function () {
+  var T = '<?= pageToken ?>', P = '<?= pageKey ?>';
+  window.addEventListener('pagehide', function () {
+    try { google.script.run.endPageVisit(T, P); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

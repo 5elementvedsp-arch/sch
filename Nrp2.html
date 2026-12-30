@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<title>Образцы актов неремонтопригодности</title>
+<meta name="description" content="База актов неремонтопригодности производителей">
+<style>
+/* === СТИЛИ === */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+--bg-page: #f1f5f9; --bg-sidebar: #ffffff; --bg-card: #ffffff;
+--bg-hover: #f8fafc; --bg-selected: #eef2ff; --border: #e2e8f0;
+--border-focus: #3b82f6; --text-primary: #0f172a; --text-secondary: #334155;
+--text-muted: #64748b; --accent: #3b82f6; --accent-soft: #dbeafe;
+--accent-hover: #2563eb; --danger: #dc2626; --danger-bg: #fee2e2;
+--warning: #d97706; --warning-bg: #fef3c7; --success: #059669;
+--success-bg: #d1fae5; --info: #3b82f6; --info-bg: #dbeafe;
+--shadow: 0 4px 6px -1px rgba(0,0,0,0.1); --radius: 12px; --radius-sm: 10px;
+--font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+--sidebar-width: 320px; --sidebar-min: 260px; --sidebar-max: 400px;
+--header-height: 56px;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--bg-page: #0f172a; --bg-sidebar: #1e293b; --bg-card: #1e293b;
+--bg-hover: #2d3a4f; --bg-selected: #1e3a5f; --border: #334155;
+--text-primary: #f1f5f9; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+--accent: #60a5fa; --accent-soft: #1e3a5f; --danger: #f87171;
+--danger-bg: #451a1a; --warning: #fbbf24; --warning-bg: #422006;
+--success: #34d399; --success-bg: #064e3b; --info: #60a5fa; --info-bg: #1e3a5f;
+}
+}
+body { font-family: var(--font); background: var(--bg-page); color: var(--text-primary); height: 100vh; overflow: hidden; }
+.app-layout { display: flex; height: 100vh; width: 100%; position: relative; }
+
+/* === МОДАЛЬНОЕ ОКНО === */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s ease-out;
+    padding: 20px;
+}
+.modal-overlay.hidden {
+    display: none;
+    animation: none;
+}
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+.modal-dialog {
+    background: var(--bg-card);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    max-width: 500px;
+    width: 100%;
+    padding: 28px 24px 20px;
+    position: relative;
+    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid var(--border);
+}
+@keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.modal-icon {
+    font-size: 2rem;
+    flex-shrink: 0;
+    line-height: 1;
+    animation: pulse 2s infinite;
+}
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+.modal-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.modal-text {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+.modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.timer-display {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.timer-count {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 1.1rem;
+    min-width: 24px;
+    text-align: center;
+}
+.modal-close-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-hover);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.8);
+    transition: opacity 0.3s, transform 0.3s, background 0.2s;
+}
+.modal-close-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+}
+.modal-close-btn:hover {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: white;
+}
+.modal-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background: var(--accent);
+    border-radius: 0 0 0 16px;
+    transition: width 0.1s linear;
+}
+
+/* === Левая панель === */
+.sidebar {
+width: var(--sidebar-width);
+background: var(--bg-sidebar);
+border-right: 1px solid var(--border);
+display: flex;
+flex-direction: column;
+transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+position: relative;
+flex-shrink: 0;
+overflow: hidden;
+min-width: var(--sidebar-min);
+max-width: var(--sidebar-max);
+z-index: 100;
+}
+.sidebar-header { padding: 14px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.sidebar-header h2 {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.sidebar-header h2 .emoji { font-size: 1.1rem; }
+.search-wrapper { position: relative; margin-bottom: 6px; padding: 0 16px; }
+.search-wrapper input {
+width: 100%; height: 36px; padding: 0 32px 0 12px; font-size: 0.85rem;
+background: var(--bg-hover); border: 1px solid var(--border); border-radius: 40px; color: var(--text-primary);
+}
+.search-wrapper input:focus { outline: none; border-color: var(--accent); background: var(--bg-card); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.search-clear {
+position: absolute; right: 22px; top: 50%; transform: translateY(-50%);
+width: 22px; height: 22px; border-radius: 22px; background: var(--border);
+border: none; color: var(--text-secondary); cursor: pointer;
+display: flex; align-items: center; justify-content: center;
+font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.15s;
+}
+.search-clear.visible { opacity: 1; pointer-events: auto; }
+.stats-mini { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); padding: 8px 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg-hover); }
+
+.brands-container { flex: 1; overflow-y: auto; padding: 8px; }
+.brands-list { display: flex; flex-direction: column; gap: 4px; }
+
+/* === Кнопка бренда === */
+.brand-item {
+padding: 8px 12px; border-radius: 32px; display: flex; align-items: center;
+gap: 10px; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; min-width: 0;
+}
+.brand-item:hover { background: var(--bg-hover); border-color: var(--border); }
+.brand-item.selected { background: var(--bg-selected); border-color: var(--accent); }
+
+.brand-badge {
+width: 28px; height: 28px; border-radius: 8px;
+background: var(--accent-soft); color: var(--accent);
+display: flex; align-items: center; justify-content: center;
+font-weight: 700; font-size: 0.75rem; flex-shrink: 0;
+text-transform: uppercase;
+transition: all 0.15s;
+}
+.brand-item.selected .brand-badge {
+background: var(--accent); color: white;
+}
+.brand-item:hover .brand-badge {
+transform: scale(1.05);
+}
+
+.brand-name {
+flex: 1; font-size: 0.85rem; font-weight: 500; white-space: nowrap;
+overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); min-width: 0;
+}
+.brand-item.selected .brand-name { font-weight: 600; color: var(--accent); }
+.brand-item mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 1px 4px; font-weight: 600; }
+
+/* === Правая панель === */
+.main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-page); }
+.main-header {
+padding: 12px 18px; background: var(--bg-card); border-bottom: 1px solid var(--border);
+display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+gap: 12px; position: sticky; top: 0; z-index: 50; height: var(--header-height); flex-shrink: 0;
+}
+.preview-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.preview-badge {
+width: 32px; height: 32px; border-radius: 10px; background: var(--accent-soft);
+color: var(--accent); display: flex; align-items: center; justify-content: center;
+font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+}
+.preview-info h2 { font-size: 1rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-info p { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.close-btn, .open-tab-btn {
+width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--border);
+background: var(--bg-hover); cursor: pointer; font-size: 16px;
+display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+color: var(--text-secondary);
+}
+.close-btn:hover { background: var(--danger); border-color: var(--danger); color: white; }
+.open-tab-btn:hover { background: var(--accent); border-color: var(--accent); color: white; }
+.open-tab-btn.hidden { display: none; }
+
+.preview-content { flex: 1; position: relative; background: var(--bg-page); overflow: hidden; }
+
+.welcome-screen {
+position: absolute; inset: 0; display: flex; flex-direction: column;
+align-items: center; justify-content: center; gap: 16px; background: var(--bg-card);
+}
+.welcome-icon { font-size: 56px; opacity: 0.3; }
+.welcome-screen h3 { font-size: 1.1rem; color: var(--text-primary); font-weight: 600; }
+.welcome-screen p { color: var(--text-muted); font-size: 0.9rem; text-align: center; max-width: 240px; }
+
+.loader {
+position: absolute; inset: 0; display: flex; flex-direction: column;
+align-items: center; justify-content: center; background: var(--bg-card);
+gap: 12px; z-index: 10;
+}
+.loader.hidden { display: none; }
+.spinner {
+width: 36px; height: 36px; border: 3px solid var(--border);
+border-top-color: var(--accent); border-radius: 50%;
+animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader p { font-size: 0.85rem; color: var(--text-muted); }
+
+.error-message {
+position: absolute; inset: 0; display: flex; flex-direction: column;
+align-items: center; justify-content: center; background: var(--bg-card);
+gap: 16px; text-align: center; padding: 20px; z-index: 10;
+}
+.error-message.hidden { display: none; }
+.error-message .icon { font-size: 48px; opacity: 0.6; }
+.error-message p { font-size: 0.95rem; color: var(--text-primary); font-weight: 500; }
+.error-message span { font-size: 0.85rem; color: var(--text-muted); }
+.error-message a {
+background: var(--accent); color: white; padding: 8px 20px;
+border-radius: 40px; text-decoration: none; font-weight: 500; font-size: 0.85rem;
+transition: background 0.15s;
+}
+.error-message a:hover { background: var(--accent-hover); }
+
+iframe { width: 100%; height: 100%; border: none; display: block; }
+
+.empty-state {
+text-align: center; padding: 30px 16px; color: var(--text-muted);
+font-size: 0.85rem;
+}
+
+.brands-container::-webkit-scrollbar { width: 4px; }
+.brands-container::-webkit-scrollbar-track { background: transparent; }
+.brands-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+.brands-container::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+@media (max-width: 768px) {
+.sidebar { width: 280px; min-width: 240px; }
+.brand-badge { width: 26px; height: 26px; font-size: 0.7rem; }
+.brand-name { font-size: 0.8rem; }
+.preview-info h2 { font-size: 0.95rem; }
+}
+@media (max-width: 480px) {
+.app-layout { flex-direction: column; }
+.sidebar { width: 100%; height: 45vh; border-right: none; border-bottom: 1px solid var(--border); }
+.main-content { height: 55vh; }
+}
+</style>
+</head>
+<body>
+
+<!-- МОДАЛЬНОЕ ОКНО -->
+<div class="modal-overlay hidden" id="modalOverlay">
+    <div class="modal-dialog" id="modalDialog">
+        <div class="modal-header">
+            <span class="modal-icon">⚠️</span>
+            <div>
+                <div class="modal-title">Внимание!!!</div>
+            </div>
+        </div>
+        <div class="modal-text">
+            Товары брендов <strong>HAIER</strong> и <strong>CANDY</strong> <strong>ОБЯЗАТЕЛЬНО</strong> должны быть в наличии при оформлении возврата от покупателя по справке СЦ о неремонтопригодности. Если в справке из СЦ указано, что изделие осталось на хранении в АСЦ — такая запись не принимается к рассмотрению.
+        </div>
+        <div class="modal-footer">
+            <div class="timer-display">
+                <span>⏳ Закрытие через:</span>
+                <span class="timer-count" id="timerCount">7</span>
+                <span>сек</span>
+            </div>
+            <button class="modal-close-btn" id="modalCloseBtn" title="Закрыть">✕</button>
+        </div>
+        <div class="modal-progress" id="modalProgress"></div>
+    </div>
+</div>
+
+<div class="app-layout">
+<!-- Левая панель: бренды -->
+<aside class="sidebar">
+<div class="sidebar-header">
+<h2><span class="icon">📄</span> Образцы актов неремонтопригодности</h2>
+</div>
+<div class="search-wrapper">
+<input type="search" id="searchInput" placeholder="Поиск бренда..." autocomplete="off">
+<button class="search-clear" id="searchClear">✕</button>
+</div>
+<div class="stats-mini">
+<span>Всего: <span id="totalCount">0</span></span>
+<span>Найдено: <span id="foundCount">0</span></span>
+</div>
+<div class="brands-container">
+<div class="brands-list" id="brandsList"></div>
+</div>
+</aside>
+
+<!-- Правая панель: превью -->
+<main class="main-content">
+<div class="main-header">
+<div class="preview-info">
+<div class="preview-badge" id="previewBadge"></div>
+<div>
+<h2 id="previewBrandName">Выберите бренд</h2>
+<p id="previewHint">Документ появится здесь</p>
+</div>
+</div>
+<div class="header-actions">
+<button class="open-tab-btn hidden" id="openTabBtn" title="Открыть в новой вкладке">↗</button>
+<button class="close-btn" id="closePreview" title="Закрыть (Esc)">✕</button>
+</div>
+</div>
+<div class="preview-content" id="previewContent">
+<div class="welcome-screen" id="welcome">
+<div class="welcome-icon"></div>
+<h3>Добро пожаловать</h3>
+<p>Выберите производителя из списка слева, чтобы просмотреть акт неремонтопригодности</p>
+</div>
+<div class="loader hidden" id="loader">
+<div class="spinner"></div>
+<p>Загрузка документа...</p>
+</div>
+<div class="error-message hidden" id="error">
+<div class="icon">⚠️</div>
+<p>Не удалось загрузить документ</p>
+<span>Возможно, файл недоступен или превышен размер</span>
+<a href="#" id="driveLink" target="_blank" rel="noopener noreferrer">Скачать PDF →</a>
+</div>
+</div>
+</main>
+</div>
+
+<script>
+(function() {
+'use strict';
+
+// === Прокси через тот же /exec (обход блокировки СБ) ===
+var EXEC_BASE = '<?= deployUrl ?>';
+if (!EXEC_BASE) EXEC_BASE = location.origin + location.pathname;
+const PAGE_TOKEN = '<?= pageToken ?>';
+
+function buildProxyUrl(id) {
+    return EXEC_BASE + '?file=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(PAGE_TOKEN);
+}
+
+// === МОДАЛЬНОЕ ОКНО ===
+const modalOverlay = document.getElementById('modalOverlay');
+const modalCloseBtn = document.getElementById('modalCloseBtn');
+const timerCount = document.getElementById('timerCount');
+const modalProgress = document.getElementById('modalProgress');
+const modalDialog = document.getElementById('modalDialog');
+
+const SHOW_DELAY = 3000;
+const VISIBLE_DURATION = 10000;
+const TOTAL_DISPLAY = SHOW_DELAY + VISIBLE_DURATION;
+let modalTimerInterval = null;
+let modalVisible = false;
+let modalStartTime = 0;
+
+function showModal() {
+    modalOverlay.classList.remove('hidden');
+    modalVisible = true;
+    modalStartTime = Date.now();
+
+    let remaining = Math.ceil(VISIBLE_DURATION / 1000);
+    timerCount.textContent = remaining;
+
+    modalTimerInterval = setInterval(() => {
+        const elapsed = Date.now() - modalStartTime;
+        const left = VISIBLE_DURATION - elapsed;
+        remaining = Math.max(0, Math.ceil(left / 1000));
+        timerCount.textContent = remaining;
+
+        const progressPercent = Math.min(100, (elapsed / VISIBLE_DURATION) * 100);
+        modalProgress.style.width = progressPercent + '%';
+
+        if (left <= 0) {
+            clearInterval(modalTimerInterval);
+            modalTimerInterval = null;
+            timerCount.textContent = '0';
+            modalProgress.style.width = '100%';
+            modalCloseBtn.classList.add('visible');
+
+            const timerDisplay = document.querySelector('.timer-display');
+            if (timerDisplay) {
+                timerDisplay.innerHTML = '<span>✅ Можно закрыть</span>';
+            }
+        }
+    }, 200);
+}
+
+function hideModal() {
+    modalOverlay.classList.add('hidden');
+    modalVisible = false;
+    if (modalTimerInterval) {
+        clearInterval(modalTimerInterval);
+        modalTimerInterval = null;
+    }
+    modalCloseBtn.classList.remove('visible');
+    modalProgress.style.width = '0%';
+
+    const timerDisplay = document.querySelector('.timer-display');
+    if (timerDisplay) {
+        timerDisplay.innerHTML = '<span>⏳ Закрытие через:</span> <span class="timer-count" id="timerCount">7</span> <span>сек</span>';
+    }
+}
+
+setTimeout(() => {
+    showModal();
+}, SHOW_DELAY);
+
+modalCloseBtn.addEventListener('click', () => {
+    if (modalCloseBtn.classList.contains('visible')) {
+        hideModal();
+    }
+});
+
+modalOverlay.addEventListener('click', (e) => {
+    if (e.target === modalOverlay && modalCloseBtn.classList.contains('visible')) {
+        hideModal();
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modalVisible && !modalCloseBtn.classList.contains('visible')) {
+        e.preventDefault();
+        return;
+    }
+    if (e.key === 'Escape' && modalVisible && modalCloseBtn.classList.contains('visible')) {
+        hideModal();
+        return;
+    }
+    if (e.key === 'Escape' && !modalVisible && currentDocId) {
+        closePreview();
+    }
+});
+
+// 🔤 Генерация буквенного бейджа
+function getInitial(name) {
+    const clean = name.replace(/^[^а-яА-Яa-zA-Z0-9]+/, '').trim();
+    return clean.charAt(0).toUpperCase();
+}
+
+// 🎨 Подсветка поиска
+function highlight(text, query) {
+    if (!query || query.length < 2) return escapeHtml(text);
+    try {
+        const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${escaped})`, 'gi');
+        return escapeHtml(text).replace(regex, '<mark>$1</mark>');
+    } catch { return escapeHtml(text); }
+}
+function escapeHtml(str) {
+    if (!str) return '';
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(str).replace(/[&<>"']/g, m => map[m]);
+}
+
+// 📦 Данные брендов (44 шт)
+const brandsData = [
+    { name: "Aresa", id: "1sSjwPNbxaR7Qn6mSL6bVslyk25-urMhA" },
+    { name: "Ariston водонагреватели", id: "1qP6N5gYFEq0x3ci_XkmNWmduL8nG_yWJ" },
+    { name: "Beko", id: "16au4iCubaWxwxLuCi09LGrHHF81hbqNR" },
+    { name: "Bork / Bissell", id: "1TAI2n1bCiAF06ilQb97C4qsy-gssm7uG" },
+    { name: "Bosch", id: "1T76nARHpV6VfEDVDDGx78LYGlIV4gILm" },
+    { name: "Braun / Kenwood / Delonghi", id: "1Aobid9sCr8G1myKyyVd3n8nsbEb01mf9" },
+    { name: "Braun / Kenwood / Delonghi (доп.)", id: "1WOcRyWR1BP_MYkc72Q3E3YPui4eVw4SJ" },
+    { name: "Candy", id: "16JW_PyY2obtWSoh9QEfHtZPz8am4LqtP" },
+    { name: "Candy / Мобильный город", id: "1e_DH_f7A54sjDwtMnwwH1N4y_McKxR_4" },
+    { name: "Daewoo", id: "1yGCDT7Yn2OaIHjWAWeTaQQXts1KWvXb1" },
+    { name: "Digma / Starwind", id: "1nq_lCRcyGRvETP5tsDgE5i_efYBXjeA9" },
+    { name: "Dyson", id: "1aT2llhDLoaz0iZF8ki-kuC5kmtvHwKDq" },
+    { name: "EDGE", id: "1OZd9pcj9y5HK1DmAEhQv2CU0lzQwo2s8" },
+    { name: "Haier", id: "10i0USbTlyE_SFZ0atPEzlSA8fQ9Ll06v" },
+    { name: "Hansa", id: "1NAj1Aw3r9aGLT1Sp8NQStQ3OgFwVQoAL" },
+    { name: "Huawei", id: "1ZUqXBFibsMepMvU9eePxc8btfxXrAWMm" },
+    { name: "KAFFIT", id: "1_OZQ3Oq3UZBTM4V6HkBRNTVHTYliMHY8" },
+    { name: "KAFFIT вар.2", id: "1K0boSlbZykz2GjvF3nfpakvWXrqe88ub" },
+    { name: "Kit-fort", id: "1jaxkfg0bw-VGWWG-D7czjUDOowPYH5ZQ" },
+    { name: "LG", id: "1_UX1Zg_3obE8H-XkjCGgJC0SN_n9liz3" },
+    { name: "Midea (1)", id: "1iqtE4TUnolL5RuWY3I9I2OpCkz058pjA" },
+    { name: "Midea (2)", id: "1QqWDt8Tl6SYb_UKoWlCXqWzbFvIyNhDb" },
+    { name: "Panasonic", id: "1hIuiBLCo84rgYtae6YEJnU08rKrjo8ba" },
+    { name: "Philips", id: "1RyboEbFqjmv9HKAm4_5wMisXJuMPVwsI" },
+    { name: "Polaris", id: "18ThEdCl8LKXBaULsn2djdJ-m7HD_5-hv" },
+    { name: "Polaris (доп.)", id: "1axaKNmxbsyV8k9qNXuqi9e8R2Q_LBhof" },
+    { name: "Prestigio", id: "1DgvBCVCckRijqkBJBDicZhO9EiqoAGF4" },
+    { name: "Pyramida", id: "1xBDEFLJa0N1eLefZhPdmmzlhEW6TStiy" },
+    { name: "RED", id: "1GDrb3mEs2o7smIOev9X7ph1ifK5-41Dt" },
+    { name: "Redmond / Maxima", id: "1lAOaqosYxpseOCnvH8GwB8yN87gzhAPs" },
+    { name: "Rombica", id: "1c-N0v34L1eJYlVP3Nbz8PapmuKie4ZI-" },
+    { name: "Rowenta / Tefal / Krups / Moulinex", id: "1JwhHNiEGOPLsOD0dcSsAhJfHYb8v5Ier" },
+    { name: "Samsung", id: "1StNv2b-apk7loQftTpMcucUTG0DcvDrF" },
+    { name: "Sony", id: "1cDi3BK6FirnJToLaHuIkQoU2mQpEUuM4" },
+    { name: "Texet", id: "1wepxbO1TbHQSq9zWD8PKn8gazny4ALFM" },
+    { name: "Vard", id: "1hEMOIhbFOl9aBYkMGWihdx_M49yyrcxw" },
+    { name: "VIBE (поставщик Дрикивс)", id: "19sB_VWuzJujAE_3iSp5jBxoxERtJD-hA" },
+    { name: "Vitek / Maxwell", id: "1pbRVyZpkZQEJckGpNBUR3nFGJZktHQV9" },
+    { name: "Whirlpool / Indesit / Hotpoint Ariston", id: "1Ek572NACpcBjk9QB7xyNaPJcJf7bjf1e" },
+    { name: "Whirlpool / Indesit / Hotpoint Ariston (доп.)", id: "1CHV--0OaI3qgywow7HjXPMmB7zbzvAXK" },
+    { name: "Zugel", id: "1zZWHiereO4OUJgtlH6mypG5dpbebtB5u" },
+    { name: "Горенье", id: "1ZDvSFmH8Gpy1_tLYEBs1STdMjgBX6ltD" },
+    { name: "Горизонт", id: "1Y6azrot_Q6K2AR03MUW2FQTPUisCFH1f" },
+    { name: "Поставщик МКТ", id: "1lYIu9Rhz0R5N_hWqY2I8iP0dstCmFH3G" }
+];
+
+// === DOM элементы ===
+const DOM = {
+    brandsList: document.getElementById('brandsList'),
+    searchInput: document.getElementById('searchInput'),
+    searchClear: document.getElementById('searchClear'),
+    totalCount: document.getElementById('totalCount'),
+    foundCount: document.getElementById('foundCount'),
+    previewBrandName: document.getElementById('previewBrandName'),
+    previewHint: document.getElementById('previewHint'),
+    previewBadge: document.getElementById('previewBadge'),
+    previewContent: document.getElementById('previewContent'),
+    welcome: document.getElementById('welcome'),
+    loader: document.getElementById('loader'),
+    error: document.getElementById('error'),
+    driveLink: document.getElementById('driveLink'),
+    closeBtn: document.getElementById('closePreview'),
+    openTabBtn: document.getElementById('openTabBtn')
+};
+
+let currentDocId = null;
+let currentBlobUrl = null;
+let currentHolder = null;
+let currentKind = null;
+let currentMime = null;
+let pendingTimeout = null;
+
+// === Рендер списка брендов ===
+function renderBrands(query = '') {
+    const q = query.toLowerCase().trim();
+    const filtered = brandsData.filter(b => b.name.toLowerCase().includes(q));
+
+    DOM.totalCount.textContent = brandsData.length;
+    DOM.foundCount.textContent = filtered.length;
+
+    if (filtered.length === 0) {
+        DOM.brandsList.innerHTML = '<div class="empty-state">🔍 Ничего не найдено</div>';
+        return;
+    }
+
+    DOM.brandsList.innerHTML = filtered.map(brand => {
+        const initial = getInitial(brand.name);
+        const highlighted = highlight(brand.name, query);
+        return `
+            <div class="brand-item" data-id="${brand.id}" data-name="${brand.name}" data-initial="${initial}" role="button" tabindex="0">
+                <div class="brand-badge">${initial}</div>
+                <div class="brand-name">${highlighted}</div>
+            </div>
+        `;
+    }).join('');
+
+    DOM.brandsList.querySelectorAll('.brand-item').forEach(item => {
+        item.addEventListener('click', () => selectBrand(item));
+        item.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                selectBrand(item);
+            }
+        });
+    });
+}
+function injectJs(src) {
+    const s = document.createElement('script');
+    s.textContent = src;
+    document.head.appendChild(s);
+}
+
+let pdfJsState = 'none';
+function ensurePdfJs(done, fail) {
+    if (window.pdfjsLib && window.pdfjsWorker) { done(); return; }
+    if (pdfJsState === 'loading') {
+        setTimeout(function () { ensurePdfJs(done, fail); }, 300);
+        return;
+    }
+    pdfJsState = 'loading';
+    google.script.run
+        .withSuccessHandler(function (res) {
+            if (!res || !res.ok) {
+                pdfJsState = 'error';
+                fail('Не удалось загрузить просмотрщик PDF: ' + ((res && res.error) || ''));
+                return;
+            }
+                try {
+                injectJs(String(res.js || ''));
+                if (window.pdfjsLib && window.pdfjsWorker) {
+                    pdfJsState = 'ready';
+                    done();
+                } else {
+                    pdfJsState = 'error';
+                    fail('Библиотека PDF не инициализировалась');
+                }
+            } catch (e) {
+                pdfJsState = 'error';
+                fail('Ошибка загрузки просмотрщика: ' + e);
+            }
+        })
+        .withFailureHandler(function (err) {
+            pdfJsState = 'error';
+            fail('Не удалось загрузить просмотрщик PDF: ' + err);
+        })
+        .nrpGetPdfJs();
+}
+
+function renderPdfInto(holder, arr, onDone, fail) {
+    pdfjsLib.getDocument({ data: arr }).promise.then(function (pdf) {
+        let n = 1;
+        (function next() {
+            if (n > pdf.numPages) { onDone(); return; }
+            pdf.getPage(n).then(function (p) {
+                const vp = p.getViewport({ scale: 1.5 });
+                const c = document.createElement('canvas');
+                c.width = vp.width; c.height = vp.height;
+                c.style.cssText = 'background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5);margin:0 auto 12px;display:block;max-width:100%;';
+                holder.appendChild(c);
+                p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () { n++; next(); });
+            }).catch(fail);
+        })();
+    }).catch(function (e) { fail('Не удалось отрисовать PDF: ' + e); });
+}
+// === Выбор бренда с загрузкой iframe ===
+function selectBrand(item) {
+    const id = item.dataset.id;
+    const name = item.dataset.name;
+    const initial = item.dataset.initial;
+
+    DOM.brandsList.querySelectorAll('.brand-item').forEach(b => b.classList.remove('selected'));
+    item.classList.add('selected');
+
+    DOM.previewBrandName.textContent = name;
+    DOM.previewHint.textContent = 'Загрузка документа...';
+    DOM.previewBadge.textContent = initial;
+
+    DOM.welcome.style.display = 'none';
+    DOM.error.classList.add('hidden');
+    DOM.loader.classList.remove('hidden');
+    DOM.openTabBtn.classList.add('hidden');
+
+    if (pendingTimeout) clearTimeout(pendingTimeout);
+    if (currentHolder) { currentHolder.remove(); currentHolder = null; }
+
+    currentDocId = id;
+    DOM.openTabBtn.classList.remove('hidden');
+
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:absolute;inset:0;overflow:auto;background:#525659;padding:10px;';
+
+    pendingTimeout = setTimeout(() => {
+        if (currentDocId === id && !holder.__done) {
+            DOM.loader.classList.add('hidden');
+            DOM.error.classList.remove('hidden');
+            DOM.previewHint.textContent = 'Сервер не ответил, попробуйте ещё раз';
+        }
+    }, 60000);
+
+    function fail(msg) {
+        if (currentDocId !== id) return;
+        clearTimeout(pendingTimeout);
+        holder.__done = true;
+        holder.remove();
+        DOM.loader.classList.add('hidden');
+        DOM.error.classList.remove('hidden');
+        DOM.previewHint.textContent = msg;
+    }
+
+    google.script.run
+        .withSuccessHandler(function (res) {
+            if (currentDocId !== id) return;
+            if (!res || !res.ok) {
+                fail((res && res.error) ? res.error : 'Ошибка загрузки');
+                return;
+            }
+            currentKind = res.kind;
+            currentMime = res.mime || (res.kind === 'image' ? 'image/jpeg' : 'application/pdf');
+            const bin = atob(res.b64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            if (currentBlobUrl) { try { URL.revokeObjectURL(currentBlobUrl); } catch (e) {} }
+            currentBlobUrl = URL.createObjectURL(new Blob([arr], { type: res.kind === 'image' ? (res.mime || 'image/jpeg') : 'application/pdf' }));
+
+            if (res.kind === 'image') {
+                const img = document.createElement('img');
+                img.src = 'data:' + (res.mime || 'image/jpeg') + ';base64,' + res.b64;
+                img.style.cssText = 'max-width:100%;box-shadow:0 2px 8px rgba(0,0,0,.5);margin:0 auto 12px;display:block;';
+                holder.appendChild(img);
+                holder.__done = true;
+                clearTimeout(pendingTimeout);
+                DOM.loader.classList.add('hidden');
+                DOM.error.classList.add('hidden');
+                DOM.previewHint.textContent = '';
+                return;
+            }
+
+            ensurePdfJs(function () {
+                if (currentDocId !== id) return;
+                renderPdfInto(holder, arr, function () {
+                    if (currentDocId !== id) return;
+                    holder.__done = true;
+                    clearTimeout(pendingTimeout);
+                    DOM.loader.classList.add('hidden');
+                    DOM.error.classList.add('hidden');
+                    DOM.previewHint.textContent = '';
+                }, fail);
+            }, fail);
+        })
+        .withFailureHandler(function (err) { fail('Ошибка: ' + err); })
+        .nrpGetPdf(PAGE_TOKEN, id);
+
+    DOM.previewContent.appendChild(holder);
+    currentHolder = holder;
+
+    setTimeout(() => {
+        item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 50);
+}
+
+// === Закрытие превью ===
+function closePreview() {
+    if (pendingTimeout) clearTimeout(pendingTimeout);
+    currentDocId = null;
+
+    if (currentHolder) { currentHolder.remove(); currentHolder = null; }
+
+    DOM.previewBrandName.textContent = 'Выберите бренд';
+    DOM.previewHint.textContent = 'Документ появится здесь';
+    DOM.previewBadge.textContent = '📄';
+    DOM.openTabBtn.classList.add('hidden');
+
+    DOM.welcome.style.display = 'flex';
+    DOM.loader.classList.add('hidden');
+    DOM.error.classList.add('hidden');
+
+    DOM.brandsList.querySelectorAll('.brand-item').forEach(b => b.classList.remove('selected'));
+}
+
+// === Обработчики ===
+DOM.searchInput.addEventListener('input', (e) => {
+    const query = e.target.value;
+    renderBrands(query);
+    DOM.searchClear.classList.toggle('visible', query.length > 0);
+});
+
+DOM.searchClear.addEventListener('click', () => {
+    DOM.searchInput.value = '';
+    DOM.searchClear.classList.remove('visible');
+    renderBrands('');
+    DOM.searchInput.focus();
+});
+
+DOM.closeBtn.addEventListener('click', closePreview);
+
+DOM.openTabBtn.addEventListener('click', () => {
+    if (!currentBlobUrl) return;
+    const ext = currentKind === 'image'
+        ? (currentMime === 'image/png' ? 'png' : 'jpg')
+        : 'pdf';
+    const safeName = (DOM.previewBrandName.textContent || 'document').replace(/[\\\/:*?"<>|]+/g, ' ');
+    const a = document.createElement('a');
+    a.href = currentBlobUrl;
+    a.download = safeName + '.' + ext;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modalVisible && !modalCloseBtn.classList.contains('visible')) {
+        e.preventDefault();
+        return;
+    }
+    if (e.key === 'Escape' && modalVisible && modalCloseBtn.classList.contains('visible')) {
+        hideModal();
+        return;
+    }
+    if (e.key === 'Escape' && !modalVisible && currentDocId) {
+        closePreview();
+    }
+    if (e.key === '/' && document.activeElement !== DOM.searchInput && !modalVisible) {
+        e.preventDefault();
+        DOM.searchInput.focus();
+    }
+});
+
+// === Инициализация ===
+renderBrands('');
+})();
+</script>
+<script>
+(function () {
+  var T = '<?= pageToken ?>', P = '<?= pageKey ?>';
+  window.addEventListener('pagehide', function () {
+    try { google.script.run.endPageVisit(T, P); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

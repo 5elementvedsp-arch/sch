@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Контроль — временно недоступен</title>
+  <style>
+    /* ===== Свойство для вращающейся голографической рамки ===== */
+    @property --angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    :root {
+      --space: #050814;
+      --ink: #070c22;
+      --ink-2: #0a0f2e;
+
+      --ice: #eaf6ff;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --violet: #8b5cf6;
+      --magenta: #e879f9;
+
+      --text: #f2f9ff;
+      --muted: rgba(206, 228, 255, 0.72);
+      --faint: rgba(170, 205, 240, 0.44);
+
+      --radius: 30px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+    body {
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(1100px 700px at 15% 0%, rgba(139, 92, 246, 0.24), transparent 60%),
+        radial-gradient(900px 650px at 85% 10%, rgba(34, 211, 238, 0.18), transparent 62%),
+        radial-gradient(900px 700px at 50% 110%, rgba(232, 121, 249, 0.15), transparent 65%),
+        linear-gradient(160deg, #050814 0%, #070c22 45%, #0a0f2e 75%, #050814 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ===== Фон: аврора + сетка + виньетка ===== */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .aurora {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(78px);
+      mix-blend-mode: screen;
+      opacity: 0.62;
+      will-change: transform;
+    }
+    .a1 {
+      width: 620px; height: 520px;
+      left: -180px; top: -160px;
+      background: radial-gradient(circle at 40% 40%, rgba(34, 211, 238, 0.58), rgba(34, 211, 238, 0) 65%);
+      animation: auroraA 20s ease-in-out infinite;
+    }
+    .a2 {
+      width: 640px; height: 560px;
+      right: -200px; top: -60px;
+      background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.58), rgba(139, 92, 246, 0) 65%);
+      animation: auroraB 24s ease-in-out infinite;
+    }
+    .a3 {
+      width: 560px; height: 480px;
+      left: 18%; bottom: -220px;
+      background: radial-gradient(circle at 50% 50%, rgba(232, 121, 249, 0.45), rgba(232, 121, 249, 0) 65%);
+      animation: auroraC 26s ease-in-out infinite;
+    }
+    .a4 {
+      width: 520px; height: 460px;
+      right: 6%; bottom: -200px;
+      background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.48), rgba(59, 130, 246, 0) 65%);
+      animation: auroraA 22s ease-in-out infinite reverse;
+    }
+
+    @keyframes auroraA {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(76px, 56px, 0) scale(1.12); }
+    }
+    @keyframes auroraB {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-64px, 54px, 0) scale(1.1); }
+    }
+    @keyframes auroraC {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(48px, -44px, 0) scale(1.14); }
+    }
+
+    /* Неоновая сетка в перспективе внизу */
+    .grid {
+      position: absolute;
+      left: -12%;
+      right: -12%;
+      bottom: -2%;
+      height: 46vh;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.16) 1px, transparent 1px);
+      background-size: 64px 64px;
+      transform: perspective(520px) rotateX(64deg);
+      transform-origin: 50% 100%;
+      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent 82%);
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent 82%);
+      opacity: 0.38;
+      animation: gridMove 7s linear infinite;
+    }
+    @keyframes gridMove {
+      to { background-position: 0 64px, 0 0; }
+    }
+
+    .horizon {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 1400px;
+      height: 420px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at 50% 100%, rgba(34, 211, 238, 0.20), transparent 70%);
+      filter: blur(20px);
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(2, 4, 12, 0.62) 100%),
+        linear-gradient(180deg, rgba(2, 4, 12, 0.35), transparent 18%, transparent 82%, rgba(2, 4, 12, 0.55));
+    }
+
+    /* ===== Canvas: снег + частицы ===== */
+    #fx {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ===== Верхняя строка ===== */
+    .topbar {
+      position: relative;
+      z-index: 3;
+      padding: 18px 16px 0;
+      display: flex;
+      justify-content: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: rgba(10, 16, 41, 0.55);
+      border: 1px solid rgba(34, 211, 238, 0.36);
+      color: #cfeaff;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        0 0 24px -10px rgba(34, 211, 238, 0.65),
+        inset 0 1px 0 rgba(234, 246, 255, 0.14);
+    }
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan), 0 0 24px rgba(34, 211, 238, 0.7);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    /* ===== Центральная сцена ===== */
+    .stage {
+      position: relative;
+      z-index: 3;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 0 16px;
+    }
+    .inner {
+      margin: auto;
+      width: 100%;
+      max-width: 860px;
+      padding: 22px 0 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(20px, 3.4vh, 32px);
+      text-align: center;
+    }
+
+    /* ===== Hero ===== */
+    .hero {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      left: 50%;
+      top: 6%;
+      width: min(720px, 92vw);
+      height: 260px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at 50% 50%,
+        rgba(34, 211, 238, 0.20),
+        rgba(139, 92, 246, 0.14) 45%,
+        transparent 72%);
+      filter: blur(26px);
+      animation: breathe 6.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.8; transform: translateX(-50%) scale(1); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.07); }
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(2.35rem, 7.4vw, 4.9rem);
+      line-height: 0.98;
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      color: #f2f9ff;
+      text-shadow: 0 12px 50px rgba(0, 0, 0, 0.55);
+      text-wrap: balance;
+    }
+    .title .grad {
+      display: inline-block;
+      background: linear-gradient(100deg,
+        #eaf6ff 0%,
+        #22d3ee 20%,
+        #8b5cf6 42%,
+        #e879f9 58%,
+        #22d3ee 78%,
+        #eaf6ff 100%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      animation: shift 6.5s linear infinite;
+      filter: drop-shadow(0 0 26px rgba(34, 211, 238, 0.45));
+    }
+    @keyframes shift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(0.93rem, 1.5vw, 1.06rem);
+      line-height: 1.65;
+      max-width: 600px;
+      text-wrap: balance;
+    }
+
+    /* ===== Стеклянная карточка ===== */
+    .card-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      perspective: 1200px;
+    }
+
+    .card-shell {
+      --rx: 0deg;
+      --ry: 0deg;
+      position: relative;
+      width: 100%;
+      max-width: 740px;
+      border-radius: var(--radius);
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+      will-change: transform;
+    }
+
+    /* Голографическая вращающаяся рамка */
+    .card-shell::before {
+      content: "";
+      position: absolute;
+      inset: -1.5px;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: conic-gradient(from var(--angle, 0deg),
+        #22d3ee 0%,
+        #8b5cf6 25%,
+        #e879f9 50%,
+        #3b82f6 72%,
+        #22d3ee 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: borderSpin 8s linear infinite;
+      pointer-events: none;
+      opacity: 0.95;
+    }
+    @keyframes borderSpin {
+      to { --angle: 360deg; }
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      border-radius: var(--radius);
+      overflow: hidden;
+      isolation: isolate;
+      text-align: left;
+      padding: clamp(22px, 3.6vw, 38px);
+      background: linear-gradient(160deg,
+        rgba(234, 246, 255, 0.10),
+        rgba(139, 92, 246, 0.06) 50%,
+        rgba(34, 211, 238, 0.07));
+      border: 1px solid rgba(234, 246, 255, 0.15);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      box-shadow:
+        0 44px 110px -44px rgba(0, 0, 0, 0.95),
+        0 0 0 1px rgba(34, 211, 238, 0.06) inset,
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    /* Внутреннее свечение */
+    .card::before {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      width: 420px;
+      height: 420px;
+      right: -120px;
+      top: -160px;
+      background: radial-gradient(circle,
+        rgba(232, 121, 249, 0.20),
+        rgba(34, 211, 238, 0.10) 45%,
+        transparent 70%);
+      filter: blur(10px);
+      pointer-events: none;
+      animation: cardGlow 10s ease-in-out infinite;
+    }
+    @keyframes cardGlow {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.9; }
+      50% { transform: translate3d(-18px, 14px, 0) scale(1.1); opacity: 1; }
+    }
+
+    /* Голографический блик */
+    .card::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      top: -50%;
+      left: -70%;
+      width: 45%;
+      height: 200%;
+      transform: skewX(-20deg);
+      background: linear-gradient(90deg, transparent, rgba(234, 246, 255, 0.16), transparent);
+      animation: sheen 9s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes sheen {
+      0%, 55% { left: -70%; }
+      100% { left: 140%; }
+    }
+
+    .card-head,
+    .hr,
+    .notice,
+    .date-box {
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-head {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .ico {
+      flex: 0 0 auto;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 30% 20%,
+        rgba(34, 211, 238, 0.28),
+        rgba(139, 92, 246, 0.18) 60%,
+        rgba(5, 8, 20, 0.4));
+      border: 1px solid rgba(34, 211, 238, 0.38);
+      box-shadow:
+        0 0 34px -8px rgba(34, 211, 238, 0.55),
+        inset 0 1px 0 rgba(234, 246, 255, 0.25);
+    }
+    .ico svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: clamp(1.06rem, 2.1vw, 1.36rem);
+      font-weight: 760;
+      line-height: 1.34;
+      letter-spacing: -0.01em;
+      color: #eef7ff;
+      text-wrap: balance;
+    }
+
+    .hr {
+      height: 1px;
+      margin: 20px 0;
+      background: linear-gradient(90deg,
+        transparent,
+        rgba(34, 211, 238, 0.55),
+        rgba(139, 92, 246, 0.55),
+        rgba(232, 121, 249, 0.5),
+        transparent);
+    }
+
+    .notice {
+      margin: 0 0 20px;
+      color: rgba(208, 230, 255, 0.74);
+      font-size: 0.96rem;
+      line-height: 1.55;
+    }
+
+    .date-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 18px;
+      border-radius: 18px;
+      background: linear-gradient(120deg, rgba(34, 211, 238, 0.10), rgba(139, 92, 246, 0.10));
+      border: 1px solid rgba(34, 211, 238, 0.30);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 0 30px -14px rgba(34, 211, 238, 0.6);
+    }
+    .date-label {
+      font-size: 0.70rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(190, 224, 255, 0.62);
+    }
+    .date-value {
+      font-size: 1.2rem;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+      color: #eaf6ff;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      animation: datePulse 3.6s ease-in-out infinite;
+    }
+    @keyframes datePulse {
+      0%, 100% {
+        text-shadow:
+          0 0 16px rgba(34, 211, 238, 0.55),
+          0 0 38px rgba(139, 92, 246, 0.30);
+      }
+      50% {
+        text-shadow:
+          0 0 24px rgba(34, 211, 238, 0.85),
+          0 0 56px rgba(232, 121, 249, 0.45);
+      }
+    }
+
+    .foot {
+      color: var(--faint);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    /* ===== Адаптив ===== */
+    @media (max-width: 560px) {
+      .date-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 7px;
+      }
+    }
+    @media (max-width: 480px) {
+      .ico { width: 48px; height: 48px; border-radius: 15px; }
+      .ico svg { width: 24px; height: 24px; }
+      .card-head { gap: 12px; }
+      .date-value { font-size: 1.08rem; }
+    }
+    @media (max-width: 400px) {
+      .topbar { padding: 14px 14px 0; }
+      .pill { padding: 7px 11px; font-size: 0.60rem; letter-spacing: 0.09em; }
+      .inner { padding: 16px 0 26px; }
+    }
+
+    /* ===== Уважение к reduced motion ===== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Фон -->
+  <div class="bg" aria-hidden="true">
+    <span class="aurora a1"></span>
+    <span class="aurora a2"></span>
+    <span class="aurora a3"></span>
+    <span class="aurora a4"></span>
+    <div class="horizon"></div>
+    <div class="grid"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <!-- Снег и частицы -->
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <!-- Верхний статус -->
+  <header class="topbar">
+    <div class="pill">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Новогодний режим · 2027</span>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="inner">
+
+      <section class="hero">
+        <h1 class="title">С Новым <span class="grad">2027</span> годом!</h1>
+        <p class="lead">
+          Желаем успехов, здоровья и хороших изменений в новом году.
+          Пусть он принесёт больше ярких побед, спокойных решений
+          и приятных поводов для радости.
+        </p>
+      </section>
+
+      <section class="card-wrap" aria-labelledby="statusTitle">
+        <div class="card-shell tilt">
+          <div class="card">
+
+            <div class="card-head">
+              <div class="ico" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <defs>
+                    <linearGradient id="icg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#eaf6ff"/>
+                      <stop offset="0.5" stop-color="#22d3ee"/>
+                      <stop offset="1" stop-color="#8b5cf6"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M24 4 L41.3 14 V34 L24 44 L6.7 34 V14 Z"
+                        stroke="url(#icg)" stroke-width="1.7" stroke-linejoin="round" opacity="0.9"/>
+                  <g stroke="url(#icg)" stroke-width="1.8" stroke-linecap="round">
+                    <path d="M24 13v22"/>
+                    <path d="M14.47 18.5l19.06 11"/>
+                    <path d="M33.53 18.5L14.47 29.5"/>
+                    <path d="M24 13l-2.4 2.4M24 13l2.4 2.4"/>
+                    <path d="M24 35l-2.4-2.4M24 35l2.4-2.4"/>
+                  </g>
+                </svg>
+              </div>
+              <h2 class="card-title" id="statusTitle">
+                Раздел “Контроль” временно недоступен из-за отпуска
+              </h2>
+            </div>
+
+            <div class="hr" role="presentation"></div>
+
+            <p class="notice">Остальные разделы портала работают в обычном режиме</p>
+
+            <div class="date-box">
+              <span class="date-label">Дата возвращения</span>
+              <span class="date-value">13.01.2027</span>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">Новогодние каникулы 2027</footer>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===== Лёгкий 3D-наклон карточки (только для точного указателя) ===== */
+      var shell = document.querySelector('.card-shell');
+      var finePointer = false;
+      try {
+        finePointer = window.matchMedia('(pointer: fine)').matches;
+      } catch (e) {}
+
+      if (shell && finePointer) {
+        var targetRx = 0, targetRy = 0;
+        var curRx = 0, curRy = 0;
+        var tiltRaf = null;
+
+        function applyTilt() {
+          curRx += (targetRx - curRx) * 0.16;
+          curRy += (targetRy - curRy) * 0.16;
+          shell.style.setProperty('--rx', curRx.toFixed(2) + 'deg');
+          shell.style.setProperty('--ry', curRy.toFixed(2) + 'deg');
+
+          if (Math.abs(targetRx - curRx) > 0.02 || Math.abs(targetRy - curRy) > 0.02) {
+            tiltRaf = window.requestAnimationFrame(applyTilt);
+          } else {
+            tiltRaf = null;
+          }
+        }
+
+        shell.addEventListener('pointermove', function (e) {
+          var r = shell.getBoundingClientRect();
+          var px = (e.clientX - r.left) / r.width - 0.5;
+          var py = (e.clientY - r.top) / r.height - 0.5;
+          targetRy = px * 6;
+          targetRx = -py * 6;
+          if (!tiltRaf) tiltRaf = window.requestAnimationFrame(applyTilt);
+        }, { passive: true });
+
+        shell.addEventListener('pointerleave', function () {
+          targetRx = 0;
+          targetRy = 0;
+          if (!tiltRaf) tiltRaf = window.requestAnimationFrame(applyTilt);
+        });
+      }
+
+      /* ===== Canvas: снег, сеть частиц, боке ===== */
+      var canvas = document.getElementById('fx');
+      if (!canvas) return;
+
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      var reduced = false;
+      try {
+        reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      } catch (e) {}
+
+      var W = 0, H = 0, DPR = 1;
+      var flakes = [], net = [], bokeh = [];
+      var raf = null, last = 0;
+
+      var RGB = {
+        white: '234, 246, 255',
+        cyan: '34, 211, 238',
+        violet: '139, 92, 246',
+        magenta: '232, 121, 249',
+        blue: '59, 130, 246'
+      };
+
+      function rand(a, b) { return a + Math.random() * (b - a); }
+
+      function makeGlow(rgb) {
+        var c = document.createElement('canvas');
+        c.width = c.height = 64;
+        var g = c.getContext('2d');
+        var grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grd.addColorStop(0, 'rgba(' + rgb + ', 1)');
+        grd.addColorStop(0.3, 'rgba(' + rgb + ', 0.55)');
+        grd.addColorStop(1, 'rgba(' + rgb + ', 0)');
+        g.fillStyle = grd;
+        g.fillRect(0, 0, 64, 64);
+        return c;
+      }
+
+      var glow = {
+        white: makeGlow(RGB.white),
+        cyan: makeGlow(RGB.cyan),
+        violet: makeGlow(RGB.violet),
+        magenta: makeGlow(RGB.magenta),
+        blue: makeGlow(RGB.blue)
+      };
+
+      function pickTone() {
+        var r = Math.random();
+        if (r < 0.40) return 'white';
+        if (r < 0.68) return 'cyan';
+        if (r < 0.84) return 'violet';
+        if (r < 0.94) return 'magenta';
+        return 'blue';
+      }
+
+      function build() {
+        var area = W * H;
+
+        var flakeCount = Math.max(36, Math.min(110, Math.round(area / 19000)));
+        flakes = [];
+        for (var i = 0; i < flakeCount; i++) {
+          var z = rand(0.35, 1);
+          var crystal = Math.random() < 0.16 && z > 0.55;
+          flakes.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            z: z,
+            r: (0.55 + z * 1.85) * (crystal ? 1.15 : 1),
+            vy: 0.12 + z * 0.72,
+            vx: rand(-0.12, 0.12),
+            drift: rand(0, Math.PI * 2),
+            driftSpeed: rand(0.35, 0.95),
+            driftAmp: rand(0.08, 0.32),
+            alpha: rand(0.22, 0.82) * (0.55 + z * 0.45),
+            tone: pickTone(),
+            crystal: crystal,
+            rot: rand(0, Math.PI * 2),
+            vr: rand(-0.6, 0.6)
+          });
+        }
+
+        var netCount = Math.max(14, Math.min(26, Math.round(area / 70000)));
+        net = [];
+        for (var j = 0; j < netCount; j++) {
+          net.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            vx: rand(-0.12, 0.12),
+            vy: rand(-0.12, 0.12),
+            r: rand(0.8, 1.6)
+          });
+        }
+
+        var bokehCount = Math.max(6, Math.min(14, Math.round(area / 150000)));
+        bokeh = [];
+        for (var k = 0; k < bokehCount; k++) {
+          var tr = Math.random();
+          var tone = tr < 0.45 ? 'cyan' : (tr < 0.8 ? 'violet' : 'magenta');
+          bokeh.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            size: rand(60, 150),
+            vy: rand(-0.10, -0.03),
+            vx: rand(-0.06, 0.06),
+            alpha: rand(0.05, 0.13),
+            tone: tone,
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+      }
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        build();
+        if (reduced) draw(0, 0);
+      }
+
+      var NET_DIST = 140;
+
+      function draw(t, dt) {
+        ctx.clearRect(0, 0, W, H);
+
+        /* --- Сеть частиц --- */
+        for (var i = 0; i < net.length; i++) {
+          var p = net[i];
+          if (!reduced) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          }
+          if (p.x < -20) p.x = W + 20;
+          else if (p.x > W + 20) p.x = -20;
+          if (p.y < -20) p.y = H + 20;
+          else if (p.y > H + 20) p.y = -20;
+        }
+
+        ctx.lineWidth = 0.7;
+        for (var a = 0; a < net.length; a++) {
+          var pa = net[a];
+          for (var b = a + 1; b < net.length; b++) {
+            var pb = net[b];
+            var dx = pa.x - pb.x;
+            var dy = pa.y - pb.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 < NET_DIST * NET_DIST) {
+              var d = Math.sqrt(d2);
+              var al = (1 - d / NET_DIST) * 0.22;
+              ctx.strokeStyle = 'rgba(34, 211, 238, ' + al.toFixed(3) + ')';
+              ctx.beginPath();
+              ctx.moveTo(pa.x, pa.y);
+              ctx.lineTo(pb.x, pb.y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        for (var n = 0; n < net.length; n++) {
+          var pn = net[n];
+          var gs = 14;
+          ctx.globalAlpha = 0.55;
+          ctx.drawImage(glow.cyan, pn.x - gs / 2, pn.y - gs / 2, gs, gs);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(234, 246, 255, 0.85)';
+          ctx.beginPath();
+          ctx.arc(pn.x, pn.y, pn.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        /* --- Боке --- */
+        for (var bi = 0; bi < bokeh.length; bi++) {
+          var bk = bokeh[bi];
+          if (!reduced) {
+            bk.y += bk.vy * dt;
+            bk.x += bk.vx * dt + Math.sin(t / 2600 + bk.phase) * 0.12 * dt;
+            if (bk.y < -bk.size) {
+              bk.y = H + bk.size;
+              bk.x = Math.random() * W;
+            }
+          }
+          var pulse = reduced ? 1 : (0.75 + 0.25 * Math.sin(t / 1800 + bk.phase));
+          ctx.globalAlpha = bk.alpha * pulse;
+          var s = bk.size;
+          ctx.drawImage(glow[bk.tone], bk.x - s / 2, bk.y - s / 2, s, s);
+        }
+        ctx.globalAlpha = 1;
+
+        /* --- Снег --- */
+        for (var fi = 0; fi < flakes.length; fi++) {
+          var f = flakes[fi];
+
+          if (!reduced) {
+            f.drift += 0.016 * f.driftSpeed * dt;
+            f.x += (f.vx + Math.sin(f.drift) * f.driftAmp) * dt;
+            f.y += f.vy * dt;
+            f.rot += f.vr * 0.016 * dt;
+
+            if (f.y > H + 24) { f.y = -24; f.x = Math.random() * W; }
+            if (f.x < -24) f.x = W + 24;
+            else if (f.x > W + 24) f.x = -24;
+          }
+
+          var sprite = glow[f.tone];
+          var gsize = f.r * (f.crystal ? 14 : 10);
+
+          ctx.globalAlpha = f.alpha * 0.55;
+          ctx.drawImage(sprite, f.x - gsize / 2, f.y - gsize / 2, gsize, gsize);
+          ctx.globalAlpha = 1;
+
+          if (f.crystal) {
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.rot);
+            var len = f.r * 4.4;
+            ctx.strokeStyle = 'rgba(' + RGB[f.tone] + ', ' + Math.min(1, f.alpha + 0.15).toFixed(3) + ')';
+            ctx.lineWidth = Math.max(0.7, f.r * 0.34);
+            ctx.lineCap = 'round';
+
+            for (var arm = 0; arm < 6; arm++) {
+              ctx.rotate(Math.PI / 3);
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(0, -len);
+              ctx.moveTo(0, -len * 0.62);
+              ctx.lineTo(len * 0.22, -len * 0.80);
+              ctx.moveTo(0, -len * 0.62);
+              ctx.lineTo(-len * 0.22, -len * 0.80);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else {
+            ctx.fillStyle = 'rgba(' + RGB[f.tone] + ', ' + Math.min(1, f.alpha + 0.25).toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function loop(t) {
+        if (!last) last = t;
+        var dt = (t - last) / 16.6667;
+        last = t;
+        if (dt > 3) dt = 3;
+        draw(t, dt);
+        raf = window.requestAnimationFrame(loop);
+      }
+
+      resize();
+
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 120);
+      }, { passive: true });
+
+      if (!reduced) {
+        raf = window.requestAnimationFrame(loop);
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (reduced) return;
+        if (document.hidden) {
+          if (raf) {
+            window.cancelAnimationFrame(raf);
+            raf = null;
+          }
+        } else if (!raf) {
+          last = 0;
+          raf = window.requestAnimationFrame(loop);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

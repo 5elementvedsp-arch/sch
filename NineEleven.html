@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>УН 911 — Установка и подключение</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠</text></svg>">
+<style>
+/* =========================================
+MODERN SAAS DESIGN SYSTEM (Slate & Indigo)
+единый стиль с Dashboard.html
+========================================= */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-body: #f8fafc;
+  --bg-panel: #ffffff;
+  --bg-hover: #f1f5f9;
+  --bg-selected: #eff6ff;
+  --text-main: #0f172a;
+  --text-sec: #475569;
+  --text-muted: #94a3b8;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: #e0e7ff;
+  --danger: #e11d48;
+  --danger-bg: #fff1f2;
+  --danger-text: #be123c;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --warning-text: #b45309;
+  --warning-border: #fde68a;
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --success-text: #047857;
+  --success-border: #a7f3d0;
+  --info: #0284c7;
+  --info-bg: #f0f9ff;
+  --info-text: #0369a1;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --radius: 8px;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --base-size: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-body: #0f172a; --bg-panel: #1e293b; --bg-hover: #334155; --bg-selected: #1e3a8a;
+    --text-main: #f8fafc; --text-sec: #cbd5e1; --text-muted: #64748b;
+    --border: #334155; --border-strong: #475569;
+    --primary: #6366f1; --primary-hover: #818cf8; --primary-soft: #312e81;
+    --danger: #fb7185; --danger-bg: #4c0519; --danger-text: #fecdd3;
+    --warning: #fbbf24; --warning-bg: #451a03; --warning-text: #fde68a; --warning-border: #92400e;
+    --success: #34d399; --success-bg: #022c22; --success-text: #a7f3d0; --success-border: #065f46;
+    --info: #38bdf8; --info-bg: #082f49; --info-text: #bae6fd;
+  }
+}
+body {
+  font-family: var(--font);
+  background: var(--bg-body);
+  color: var(--text-main);
+  font-size: var(--base-size);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.container { max-width: 1200px; margin: 0 auto; padding: 0 20px 60px; }
+
+/* ===== ШАПКА ===== */
+.page-header {
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  padding: 20px;
+  margin-bottom: 0;
+}
+.page-header .inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand-mark {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--primary), #8b5cf6);
+  color: #fff; font-weight: 800; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.page-header h1 { font-size: 18px; font-weight: 700; }
+.page-header .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.date-badge {
+  margin-left: auto;
+  font-size: 12px; font-weight: 600;
+  padding: 4px 12px; border-radius: 20px;
+  background: var(--primary-soft); color: var(--primary);
+  white-space: nowrap;
+}
+@media (prefers-color-scheme: dark) { .date-badge { color: var(--primary-hover); } }
+
+/* ===== ЧИП-НАВИГАЦИЯ (липкая) ===== */
+.chip-nav {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--bg-body);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+}
+.chip-nav .inner { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 20px;
+  background: var(--bg-panel); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 500; color: var(--text-sec);
+  box-shadow: var(--shadow-sm); transition: all .15s;
+}
+.chip:hover { border-color: var(--border-strong); }
+.chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 700; }
+
+/* ===== СЕКЦИИ ===== */
+.section-title {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 16px; font-weight: 700; color: var(--text-main);
+  margin: 30px 0 14px;
+  scroll-margin-top: 70px;
+}
+.sec-ic {
+  width: 28px; height: 28px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+  background: rgba(79,70,229,.12); color: var(--primary);
+}
+.sec-ic.green { background: rgba(5,150,105,.12); color: var(--success-text); }
+.sec-ic.red { background: rgba(225,29,72,.12); color: var(--danger-text); }
+.sec-ic.amber { background: rgba(217,119,6,.12); color: var(--warning-text); }
+.sec-ic.blue { background: rgba(2,132,199,.12); color: var(--info-text); }
+
+/* ===== СЕТКА И КАРТОЧКИ ===== */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.card h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--text-main); }
+.card-success { border-left: 4px solid var(--success); background: var(--success-bg); }
+.card-success h3 { color: var(--success-text); }
+.card-danger { border-left: 4px solid var(--danger); background: var(--danger-bg); }
+.card-danger h3 { color: var(--danger-text); }
+.card-info { border-left: 4px solid var(--info); background: var(--info-bg); }
+.card-info h3 { color: var(--info-text); }
+.card p { color: var(--text-sec); }
+
+ul { margin: 0; padding-left: 20px; }
+li { margin-bottom: 8px; color: var(--text-sec); }
+.list-unstyled { list-style: none; padding-left: 0; margin-top: 14px; }
+.list-unstyled li { padding-left: 16px; position: relative; font-weight: 500; color: var(--text-main); }
+.list-unstyled li::before { content: "•"; color: var(--primary); font-weight: bold; position: absolute; left: 0; }
+.sub-list { margin-top: 8px; padding-left: 22px; list-style-type: lower-alpha; }
+.sub-list li { margin-bottom: 6px; }
+.highlight { font-weight: 700; color: var(--primary); }
+
+/* Предупреждение (транспортировочные болты) */
+.note-warning {
+  padding: 12px 14px; border-radius: var(--radius);
+  background: var(--warning-bg); border: 1px solid var(--warning-border);
+  color: var(--warning-text); font-style: italic; font-size: 13px; line-height: 1.5;
+}
+
+/* ===== ТАБЛИЦА ===== */
+.table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-sm);
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 800px; text-align: left; }
+th {
+  background: var(--bg-body);
+  padding: 10px 12px; font-weight: 600; color: var(--text-sec);
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text-main); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg-hover); }
+td.num { width: 44px; text-align: center; font-weight: 700; color: var(--text-muted); font-family: var(--mono); }
+td.pkg { font-weight: 600; width: 28%; }
+td.pkg .tag {
+  display: inline-block; margin-top: 6px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+  padding: 2px 8px; border-radius: 10px;
+  background: var(--primary-soft); color: var(--primary);
+}
+td.desc { color: var(--text-sec); }
+td.desc strong { color: var(--warning-text); }
+
+/* ===== КНОПКА НАВЕРХ ===== */
+.scroll-to-top-btn {
+  position: fixed; bottom: 24px; right: 24px;
+  width: 40px; height: 40px;
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+  z-index: 100; box-shadow: var(--shadow-md); color: var(--text-main); font-size: 16px;
+}
+.scroll-to-top-btn.visible { display: flex; }
+.scroll-to-top-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+@media (max-width: 600px) {
+  .container { padding: 0 12px 40px; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .page-header h1 { font-size: 16px; }
+  .date-badge { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="inner">
+    <div class="brand-mark">911</div>
+    <div>
+      <h1>Сценарий «Установка и подключение» с УН 911</h1>
+      <div class="sub">Монтаж / демонтаж</div>
+    </div>
+    <span class="date-badge">Актуально с 28.10.2026</span>
+  </div>
+</header>
+
+<nav class="chip-nav">
+  <div class="inner">
+    <button class="chip" data-target="sec-work">🛠 Виды работ</button>
+    <button class="chip" data-target="sec-rules">📋 Особые правила</button>
+    <button class="chip" data-target="sec-service">🏢 Сервис-зона Дубовляны</button>
+    <button class="chip" data-target="sec-packages">📦 Пакеты услуг</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <h2 class="section-title" id="sec-work"><span class="sec-ic green">🛠</span>Виды работ по УН 911</h2>
+  <div class="grid-2">
+    <div class="card card-success">
+      <h3>[2] Выполняем если:</h3>
+      <ul>
+        <li>1. Демонтаж клиентской техники — для передачи в СЦ через магазин/Сервис-зону Дубовляны либо для ремонта на дому (техника приобреталась в «5 элементе», действует гарантия производителя или «Защита+»).</li>
+        <li>2. Демонтаж подменного фонда (ПФ), предоставленного от «5 элемента», после завершения ремонта.</li>
+        <li>3. Монтаж клиентской техники после ремонта, если дефект в товаре был подтверждён как заводской.</li>
+        <li>4. Монтаж подменного фонда на время ремонта клиентской техники.</li>
+        <li>5. Монтаж нового товара, если техника была покупателю заменена на новую в гарантийный период:
+          <ul class="sub-list">
+            <li>установку фасада не делаем, если покупателю произвели замену техники на новую модель, не равную возвращённой покупателем;</li>
+            <li>установку фасада делаем на тот же товар, что и был у покупателя (после ремонта);</li>
+            <li>установку фасада делаем после замены на идентичную возвращённой покупателем модели.</li>
+          </ul>
+        </li>
+      </ul>
+      <ul class="list-unstyled">
+        <li>Техника куплена в «5 элементе»</li>
+        <li>Есть действующий договор «Защита+»</li>
+        <li>ИЛИ установку делали наши подрядчики</li>
+      </ul>
+    </div>
+
+    <div class="card card-danger">
+      <h3>[2] Не выполняем если:</h3>
+      <ul class="list-unstyled" style="margin-top: 0;">
+        <li>Нет действующего договора «Защита+»</li>
+        <li>Установку делали не наши подрядчики</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="section-title" id="sec-rules"><span class="sec-ic amber">📋</span>Особые правила и условия</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Фасады</h3>
+      <ul>
+        <li><span class="highlight">1. Не устанавливаем</span> — если покупателю произвели замену техники на новую модель, не равную возвращённой покупателем.</li>
+        <li><span class="highlight">2. Устанавливаем</span> — если техника возвращена после ремонта (та же модель) или произведена замена на идентичную возвращённой покупателем модель.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Транспортировочные болты (СМА)</h3>
+      <p style="margin-top: 0; margin-bottom: 10px;">Клиент обязан предоставить болты. При отсутствии — запись в АВР:</p>
+      <div class="note-warning">
+        «Транспортировочные болты отсутствуют. Клиент предупреждён о возможных повреждениях при перевозке»
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Если дефект не подтверждён в АСЦ</h3>
+      <p>Монтаж не выполняется — услуга уже оказана в полном объёме. Для повторного подключения требуется <span class="highlight">новая услуга установки</span>.</p>
+    </div>
+
+    <div class="card">
+      <h3>«Защита+» в первый год</h3>
+      <p>Выезд возможен при механических повреждениях, залитии, инородных предметах — но только если устранение на месте невозможно. Требуется доставка в АСЦ и обратно.</p>
+    </div>
+  </div>
+
+  <h2 class="section-title" id="sec-service"><span class="sec-ic blue">🏢</span>Сервис-зона Дубовляны</h2>
+  <div class="card card-info">
+    <p style="margin-top: 0; margin-bottom: 6px;">Самостоятельно монтирует/демонтирует отдельностоящие СМА/ПММ в Минске и области.</p>
+    <p style="margin-bottom: 0;"><span class="highlight">Важно:</span> В описании заявки обязательно указывать: «Замена на аналогичную / идентичную модель по гарантии – требуется навесить фасад»</p>
+  </div>
+
+  <h2 class="section-title" id="sec-packages"><span class="sec-ic">📦</span>Пакеты услуг для УН 911</h2>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:center;">№</th>
+          <th>Пакет услуги</th>
+          <th>Назначение</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num">1</td>
+          <td class="pkg">Настройка SMART TV</td>
+          <td class="desc">Демонтаж/монтаж клиентского ТВ диагонально менее 75" для передачи в СЦ/после СЦ (обязательно указывать диагональ ТВ при оформлении заявки)</td>
+        </tr>
+        <tr>
+          <td class="num">2</td>
+          <td class="pkg">Установка ТВ от 55 дюймов «КОМФОРТ»</td>
+          <td class="desc">Демонтаж/монтаж клиентского ТВ диагонально 75" и более для передачи в СЦ/после СЦ (обязательно указывать диагональ ТВ при оформлении заявки)<br><br><strong>ПРИ ЕДИНОВРЕМЕННОМ ВЫЕЗДЕ МАСТЕРА ДЛЯ ДЕМОНТАЖА ТЕХНИКИ КЛИЕНТА, И МОНТАЖА ПФ, СОЗДАЕТСЯ ОДНА ЗАЯВКА, ТК. ДЕМОНТАЖ УЖЕ ВКЛЮЧЕН В УСЛУГУ ПО УМОЛЧАНИЮ</strong></td>
+        </tr>
+        <tr>
+          <td class="num">3</td>
+          <td class="pkg">Установка вытяжки "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентской вытяжки для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">4</td>
+          <td class="pkg">Установка электроплиты "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентской электроплиты для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">5</td>
+          <td class="pkg">Установка электрической варочной поверхности "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентской электрической варочной поверхности для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">6</td>
+          <td class="pkg">Установка электрического духового шкафа "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентского электрического духового шкафа для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">7</td>
+          <td class="pkg">Установка зависимого электрического духового шкафа и варочной поверхности "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентских электрического духового шкафа и варочной поверхности для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">8</td>
+          <td class="pkg">Установка комплекта эл. духового шкафа + эл. варочная поверхность</td>
+          <td class="desc">Демонтаж/монтаж клиентского электрического духового шкафа + эл. варочной поверхности для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">9</td>
+          <td class="pkg">Установка стиральных и посудомоечных машин "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентской стиральной или посудомоечной машин для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">10</td>
+          <td class="pkg">Установка встраиваемой стиральной и посудомоечной машины "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентской встраиваемой стиральной или посудомоечной машин для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">11</td>
+          <td class="pkg">Установка встраиваемого холодильника "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентского встраиваемого холодильника для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">12</td>
+          <td class="pkg">Установка водонагревателей "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентского водонагревателя для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">13</td>
+          <td class="pkg">Установка сушильной машины горизонтально "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентской сушильной машины горизонтально для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">14</td>
+          <td class="pkg">Установка сушильной и стиральной машины горизонтально "СТАНДАРТ"</td>
+          <td class="desc">Демонтаж/монтаж клиентской сушильной и/или стиральной машины в колонну для передачи в СЦ/после СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">15</td>
+          <td class="pkg">Установка холодильника (перенавес дверей)</td>
+          <td class="desc">Перенавес дверей отдельно стоящего холодильника. Оформляется если: замена выполнена на идентичную или аналогичную модель либо приобретён новый холодильник взамен возвращённого, при условии, что первоначально приобретённая услуга не была возвращена клиенту и срок договора не истёк</td>
+        </tr>
+        <tr>
+          <td class="num">16</td>
+          <td class="pkg">Установка SIDE BY SIDE</td>
+          <td class="desc">Снятие и установка дверей холодильника при перемещении (доставка в СЦ / установка после ремонта)</td>
+        </tr>
+        <tr>
+          <td class="num">17</td>
+          <td class="pkg">Демонтаж кондиционера "КОМФОРТ"</td>
+          <td class="desc">Для отключения кондиционера и отправки на СЦ</td>
+        </tr>
+        <tr>
+          <td class="num">18</td>
+          <td class="pkg">Повторный монтаж кондиционера на готовые коммуникации (после СЦ) "КОМФОРТ"</td>
+          <td class="desc">Для повторного подключения если был подтверждён дефект</td>
+        </tr>
+        <tr>
+          <td class="num">19</td>
+          <td class="pkg">Установка фильтров для воды</td>
+          <td class="desc">Демонтаж/монтаж фильтров клиента для передачи в СЦ/после СЦ</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<button class="scroll-to-top-btn" id="scrollToTopBtn" title="Наверх">↑</button>
+
+<script>
+(function(){
+'use strict';
+var chips = Array.prototype.slice.call(document.querySelectorAll('.chip-nav .chip'));
+var sections = chips.map(function(c){ return document.getElementById(c.dataset.target); });
+
+chips.forEach(function(c){
+  c.addEventListener('click', function(){
+    var t = document.getElementById(c.dataset.target);
+    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+function updateSpy(){
+  var current = null;
+  for (var i = 0; i < sections.length; i++){
+    if (!sections[i]) continue;
+    if (sections[i].getBoundingClientRect().top <= 90) current = sections[i].id;
+  }
+  chips.forEach(function(c){ c.classList.toggle('active', c.dataset.target === current); });
+}
+
+var topBtn = document.getElementById('scrollToTopBtn');
+var tick = false;
+window.addEventListener('scroll', function(){
+  topBtn.classList.toggle('visible', window.scrollY > 300);
+  if (tick) return;
+  tick = true;
+  requestAnimationFrame(function(){ tick = false; updateSpy(); });
+}, { passive: true });
+topBtn.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); });
+updateSpy();
+})();
+</script>
+<script>
+(function () {
+  var T = '<?= pageToken ?>', P = '<?= pageKey ?>';
+  window.addEventListener('pagehide', function () {
+    try { google.script.run.endPageVisit(T, P); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

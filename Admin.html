@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>Администрирование — Портал ПАТИО</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>var ADMIN_TOKEN = '<?= pageToken ?>';</script>
+<style>
+  .online-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 6px;
+}
+.online-card {
+  background: #fff;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.online-card b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.online-card .oc-page { color: #667085; white-space: nowrap; }
+.online-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #12b76a;
+  flex: 0 0 auto;
+}
+.online-title {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+  text-transform: uppercase; color: #667085; margin-bottom: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f1f5f9; color: #101828; padding: 20px; }
+h1 { font-size: 20px; margin-bottom: 20px; }
+h2 { font-size: 16px; margin: 20px 0 12px; color: #344054; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.tabs button { padding: 8px 16px; border: 1px solid #d0d5dd; background: #fff; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.tabs button.active { background: #0056b3; color: #fff; border-color: #0056b3; }
+.panel { display: none; }
+.panel.active { display: block; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid #0056b3; }
+.stat-card.warn { border-left-color: #d97706; }
+.stat-card.danger { border-left-color: #b42318; }
+.stat-label { font-size: 11px; color: #667085; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.stat-value { font-size: 24px; font-weight: 700; color: #101828; }
+.filter-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+.filter-row input { flex: 1; max-width: 320px; padding: 8px 12px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e4e7ec; font-size: 13px; vertical-align: middle; }
+th { background: #f9fafb; font-weight: 600; color: #667085; }
+.btn { padding: 6px 12px; border: 1px solid #d0d5dd; background: #fff; border-radius: 6px; cursor: pointer; font-size: 12px; margin-right: 4px; }
+.btn:hover { background: #f4f8ff; border-color: #0056b3; }
+.btn-primary { background: #0056b3; color: #fff; border-color: #0056b3; }
+.btn-primary:hover { background: #004494; }
+.btn-danger { color: #b42318; border-color: #fecdca; }
+.btn-danger:hover { background: #fef3f2; }
+.btn-success { color: #059669; border-color: #a7f3d0; }
+.btn-success:hover { background: #d1fae5; }
+.status { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.status-on { background: #d1fae5; color: #059669; }
+.status-off { background: #fee2e2; color: #b42318; }
+.empty { text-align: center; padding: 40px; color: #667085; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.modal.hidden { display: none; }
+.modal-content { background: #fff; padding: 24px; border-radius: 12px; max-width: 440px; width: 100%; }
+.modal-content h3 { margin-bottom: 16px; }
+.modal-content label { display: block; font-size: 12px; color: #667085; margin-bottom: 4px; margin-top: 8px; }
+.modal-content input, .modal-content select { width: 100%; padding: 10px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 14px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.pwd-row { display: flex; gap: 8px; }
+.pwd-row input { flex: 1; }
+.pwd-row .btn { margin: 0; white-space: nowrap; }
+.refresh-note { font-size: 11px; color: #667085; margin-left: 8px; font-weight: normal; }
+.pwd-cell { font-family: monospace; font-size: 13px; margin-right: 6px; }
+.hint { font-size: 11px; color: #98a2b3; margin-top: 4px; margin-bottom: 12px; }
+.shop-cell { color: #475467; font-size: 12px; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.stat-box { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e4e7ec; }
+.stat-box-title { font-size: 13px; font-weight: 600; color: #344054; margin-bottom: 12px; }
+    #contentPanel h3 { margin: 18px 0 8px; font-size: 14px; color: #344054; }
+    #contentPanel label { display: block; margin: 8px 0 4px; font-size: 12px; color: #667085; }
+    #contentPanel input[type="text"], #contentPanel input[type="datetime-local"], #contentPanel input[type="number"], #contentPanel select { width: 100%; max-width: 640px; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 13px; }
+    #contentPanel input[type="checkbox"] { margin-right: 6px; }
+    #contentPanel .content-actions { margin-top: 16px; }
+    #contentSections { overflow-x: auto; }
+    .preview-modal-content { max-width: 760px; }
+    .preview-portal { padding: 16px; border: 1px solid #e4e7ec; border-radius: 10px; background: #f8fafc; }
+    .preview-banner, .preview-maintenance { margin-bottom: 10px; padding: 10px 12px; border-radius: 9px; font: 600 13px/1.4 Arial, sans-serif; }
+    .preview-banner.info { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .preview-banner.success { background: #ecfdf3; color: #067647; border: 1px solid #a7f3d0; }
+    .preview-banner.warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .preview-banner.danger { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
+    .preview-maintenance { background: #fffbeb; color: #92400e; border: 1px solid #f59e0b; }
+    .preview-portal-placeholder { padding: 28px 12px; text-align: center; color: #667085; background: #fff; border: 1px dashed #d0d5dd; border-radius: 8px; }
+    #reportsPanel .filter-row label { font-size: 12px; color: #667085; }
+    #reportsPanel input[type="date"] { padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 13px; }
+    #reportsPanel h3 { margin: 18px 0 8px; font-size: 14px; color: #344054; }
+    #shopsWithoutLogins ul { margin: 0; padding-left: 22px; background: #fff; border-radius: 8px; padding: 12px 12px 12px 34px; }
+    .report-table-wrap { max-height: 560px; overflow: auto; }
+    .report-table-wrap thead th { position: sticky; top: 0; z-index: 2; background: #f9fafb; }
+    .report-filters { margin: 8px 0 12px; }
+    .report-filters summary { cursor: pointer; color: #0056b3; font-size: 12px; }
+    .report-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 10px 0; }
+    .report-filter-grid label { font-size: 11px; color: #667085; }
+    .report-filter-grid input { display: block; box-sizing: border-box; width: 100%; margin-top: 3px; padding: 6px 8px; border: 1px solid #d0d5dd; border-radius: 6px; }
+    .report-filter-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .report-sort { border: 0; background: transparent; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; width: 100%; }
+    .report-sort span { color: #98a2b3; margin-left: 4px; }
+    .report-sort.active { color: #0056b3; }
+    .report-pagination { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; color: #667085; font-size: 12px; }
+    .without-logins { margin-top: 8px; }
+    .without-logins summary { cursor: pointer; font-weight: 600; color: #344054; }
+    .without-logins ul { margin: 0; padding: 12px 12px 12px 34px; background: #fff; border-radius: 8px; }
+@media (max-width: 820px) { .stats-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Администрирование</h1>
+<div id="statsRow" class="stats"></div>
+<div class="tabs">
+  <button class="active" onclick="showTab('users')">Пользователи</button>
+  <button onclick="showTab('sessions')">Активные сессии</button>
+  <button onclick="showTab('analytics')">📊 Аналитика</button>
+  <button onclick="showTab('logs')">Журналы</button>
+  <button onclick="showTab('activity')">👣 Активность</button>
+  <button onclick="showTab('content')">⚙️ Контент</button>
+  <button onclick="showTab('reports')">📈 Отчёты по магазинам</button>
+</div>
+<div id="usersPanel" class="panel active">
+  <h2><span>Список пользователей</span><button class="btn btn-primary" onclick="openAddModal()">+ Добавить пользователя</button></h2>
+  <div class="filter-row"><input id="userFilter" type="search" placeholder="Фильтр: магазин или логин..." oninput="applyUserFilter()"></div>
+  <div id="usersList"><div class="empty">Загрузка...</div></div>
+</div>
+<div id="sessionsPanel" class="panel">
+  <h2><span>Активные сессии <span class="refresh-note" id="refreshNote"></span></span><button class="btn" onclick="loadSessions()">↻ Обновить</button></h2>
+  <div id="sessionsList"><div class="empty">Загрузка...</div></div>
+</div>
+<div id="logsPanel" class="panel">
+  <h2>Журналы</h2>
+  <div style="display:flex;gap:8px;margin-bottom:12px;">
+    <button class="btn" id="failTabBtn" onclick="showLogTab('fail')">Неудачные входы</button>
+    <button class="btn" id="successTabBtn" onclick="showLogTab('success')">Успешные входы</button>
+  </div>
+  <div id="failLogs"><div class="empty">Загрузка...</div></div>
+  <div id="successLogs" style="display:none"><div class="empty">Загрузка...</div></div>
+</div>
+<div id="analyticsPanel" class="panel">
+  <h2>Аналитика портала</h2>
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-box-title">Входы по дням (30 дней)</div><div style="position:relative;height:260px;"><canvas id="chartDays"></canvas></div></div>
+    <div class="stat-box"><div class="stat-box-title">Активность по часам (7 дней)</div><div style="position:relative;height:260px;"><canvas id="chartHours"></canvas></div></div>
+    <div class="stat-box"><div class="stat-box-title">Топ-10 магазинов по неудачным входам</div><div style="position:relative;height:260px;"><canvas id="chartShops"></canvas></div></div>
+    <div class="stat-box"><div class="stat-box-title">Распределение ролей</div><div style="position:relative;height:260px;"><canvas id="chartRoles"></canvas></div></div>
+  </div>
+</div>
+
+<div id="activityPanel" class="panel">
+  <h2><span>Активность пользователей</span><button class="btn" onclick="loadActivity()">↻ Обновить</button></h2>
+  <div id="onlineBlock" style="margin-bottom:16px;"></div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap;">
+    <button class="btn btn-primary" id="actViewSummary" onclick="setActivityView('summary')">Сводка за день</button>
+    <button class="btn" id="actViewTimeline" onclick="setActivityView('timeline')">Хронология</button>
+    <input id="activityFilter" type="search" placeholder="Фильтр: логин, магазин, раздел..." oninput="renderActivity()" style="flex:1;max-width:280px;padding:8px 12px;border:1px solid #d0d5dd;border-radius:6px;font-size:13px;">
+    <label style="font-size:12px;color:#475467;white-space:nowrap;"><input type="checkbox" id="hideGlance" onchange="renderActivity()"> скрыть мелькания &lt;10 сек</label>
+  </div>
+  <div id="activityList"><div class="empty">Загрузка...</div></div>
+</div>
+
+<div id="reportsPanel" class="panel">
+  <h2><span>Отчёты по магазинам</span><button class="btn" onclick="loadShopReport()">↻ Обновить</button></h2>
+  <div class="filter-row">
+    <label for="reportStart">С</label><input id="reportStart" type="date">
+    <label for="reportEnd">по</label><input id="reportEnd" type="date">
+    <button class="btn btn-primary" onclick="loadShopReport()">Сформировать</button>
+  </div>
+  <p class="hint">Если даты не указаны, отчёт формируется за прошедший календарный день по часовому поясу таблицы.<br>«Всего за период» — успешные входы плюс неудачные попытки. Колонки «всего» показывают успешные входы по накопительному журналу.</p>
+  <div class="filter-row"><input id="reportShopFilter" type="search" placeholder="Найти магазин..." oninput="onReportShopFilter()"></div>
+  <details class="report-filters">
+    <summary>Фильтры и сортировка по колонкам</summary>
+    <div class="report-filter-grid">
+      <label>Успешных от<input id="reportSuccessMin" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Успешных до<input id="reportSuccessMax" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Неудачных от<input id="reportFailMin" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Неудачных до<input id="reportFailMax" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Всего от<input id="reportTotalMin" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Всего до<input id="reportTotalMax" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+    </div>
+    <div class="report-filter-actions">
+      <button class="btn" onclick="setShopReportQuickFilter('no-success')">Без успешных</button>
+      <button class="btn" onclick="setShopReportQuickFilter('with-fail')">С неудачными</button>
+      <button class="btn" onclick="setShopReportQuickFilter('')">Убрать пресет</button>
+      <button class="btn" onclick="resetShopReportFilters()">Сбросить всё</button>
+    </div>
+    <p class="hint">Нажмите на заголовок колонки, чтобы отсортировать по ней повторно — направление изменится.</p>
+  </details>
+  <div id="reportTotals" class="stats"></div>
+  <h3>Входы по магазинам</h3>
+  <div id="shopReportList"><div class="empty">Нажмите «Сформировать», чтобы загрузить отчёт.</div></div>
+  <details id="shopsWithoutLogins" class="without-logins">
+    <summary id="shopsWithoutLoginsSummary">Магазины без успешных входов</summary>
+    <div id="shopsWithoutLoginsList"><div class="empty">—</div></div>
+  </details>
+  <p id="reportLegacyNote" class="hint" style="display:none">Для части истории используются последние записи пользователей из старого журнала.</p>
+</div>
+
+<div id="contentPanel" class="panel">
+  <h2><span>Управление контентом</span><button class="btn" onclick="loadContent()">↻ Обновить</button></h2>
+  <h3>Навигация и разделы <button class="btn btn-primary" onclick="openSectionModal()">+ Добавить раздел</button></h3>
+  <div id="contentSections"><div class="empty">Загрузка...</div></div>
+  <h3>Баннер / уведомление</h3>
+  <label for="contentBannerText">Текст баннера</label>
+  <input id="contentBannerText" type="text" maxlength="500" placeholder="Например: Портал обновляется">
+  <label for="contentBannerType">Тип</label>
+  <select id="contentBannerType"><option value="info">Информация</option><option value="success">Успех</option><option value="warning">Предупреждение</option><option value="danger">Важно</option></select>
+  <label><input id="contentBannerActive" type="checkbox"> Показывать баннер</label>
+  <h3>Технические работы</h3>
+  <label><input id="contentMaintenanceEnabled" type="checkbox"> Включить технический режим</label>
+  <label for="contentMaintenanceMessage">Сообщение для пользователей</label>
+  <input id="contentMaintenanceMessage" type="text" maxlength="1000">
+  <h3>Новогодний режим 2027</h3>
+  <label><input id="contentNewYearEnabled" type="checkbox"> Включён</label>
+  <label for="contentNewYearStart">Начало</label>
+  <input id="contentNewYearStart" type="datetime-local">
+  <label for="contentNewYearEnd">Конец</label>
+  <input id="contentNewYearEnd" type="datetime-local">
+  <p class="hint">Время указывается в часовом поясе таблицы портала.</p>
+  <div class="content-actions"><button class="btn" onclick="openContentPreview()">Проверить</button><button class="btn btn-primary" onclick="saveContentSettings()">Сохранить настройки контента</button></div>
+  <p class="hint">«Проверить» показывает введённые значения без сохранения и без учёта флажков публикации.</p>
+</div>
+
+<div id="sectionModal" class="modal hidden">
+  <div class="modal-content">
+    <h3 id="sectionModalTitle">Новый раздел</h3>
+    <label>Ключ</label><input id="sectionKey" type="text" placeholder="dashboard">
+    <label>Название</label><input id="sectionTitle" type="text">
+    <label>URL</label><input id="sectionUrl" type="text" placeholder="__page=dashboard или https://...">
+    <label>Режим</label><select id="sectionMode"><option value="iframe">iframe</option><option value="link">ссылка</option></select>
+    <label>Порядок</label><input id="sectionOrder" type="number" value="0">
+    <label><input id="sectionActive" type="checkbox" checked> Активен</label>
+    <label>Роли через запятую</label><input id="sectionRoles" type="text" placeholder="admin или пусто для всех">
+    <label>HTML-файл</label><input id="sectionFile" type="text" placeholder="Dashboard">
+    <div class="modal-actions"><button class="btn" onclick="closeSectionModal()">Отмена</button><button class="btn btn-success" onclick="confirmSection()">Сохранить</button></div>
+  </div>
+</div>
+
+<div id="contentPreviewModal" class="modal hidden">
+  <div class="modal-content preview-modal-content">
+    <h3>Предпросмотр для пользователя</h3>
+    <p class="hint">Текст и сообщение показываются для проверки даже при снятых флажках публикации. Изменения не сохраняются.</p>
+    <div class="preview-portal">
+      <div id="previewBanner" class="preview-banner" style="display:none"></div>
+      <div id="previewMaintenance" class="preview-maintenance" style="display:none"></div>
+      <div class="preview-portal-placeholder">Форма входа портала</div>
+    </div>
+    <div id="previewEmpty" class="empty" style="display:none">Сейчас баннер и сообщение о технических работах выключены.</div>
+    <div class="modal-actions"><button class="btn btn-primary" onclick="closeContentPreview()">Закрыть</button></div>
+  </div>
+</div>
+
+<div id="addModal" class="modal hidden">
+  <div class="modal-content">
+    <h3>Новый пользователь</h3>
+    <label>Магазин / подразделение</label><input id="addShop" placeholder="Напр.: Гродно Я.Купалы 16А/1">
+    <label>Логин</label><input id="addLogin" placeholder="латиница, 3–30 символов">
+    <label>Пароль</label>
+    <div class="pwd-row"><input id="addPassword" type="text" placeholder="мин. 4 символа"><button class="btn" onclick="generatePwd('addPassword')">🎲</button></div>
+    <label>Роль</label>
+    <select id="addRole"><option value="user">user</option><option value="admin">admin</option></select>
+    <div class="modal-actions"><button class="btn" onclick="closeAddModal()">Отмена</button><button class="btn btn-success" onclick="confirmAdd()">Создать</button></div>
+  </div>
+</div>
+<div id="editModal" class="modal hidden">
+  <div class="modal-content">
+    <h3>Редактировать пользователя</h3>
+    <p style="margin-bottom:12px;font-size:13px;color:#667085;">Логин: <strong id="editLogin"></strong></p>
+    <label>Магазин / подразделение</label><input id="editShop">
+    <label>Роль</label>
+    <select id="editRole"><option value="user">user</option><option value="admin">admin</option></select>
+    <div class="modal-actions"><button class="btn" onclick="closeEditModal()">Отмена</button><button class="btn btn-success" onclick="confirmEdit()">Сохранить</button></div>
+  </div>
+</div>
+<div id="passwordModal" class="modal hidden">
+  <div class="modal-content">
+    <h3>Сброс пароля</h3>
+    <p style="margin-bottom:12px;font-size:13px;color:#667085;">Пользователь: <strong id="modalLogin"></strong></p>
+    <label>Новый пароль</label>
+    <div class="pwd-row"><input id="newPassword" type="text" placeholder="мин. 4 символа"><button class="btn" onclick="generatePwd('newPassword')">🎲</button></div>
+    <p class="hint">После сброса все активные сессии пользователя будут завершены.</p>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Отмена</button><button class="btn btn-success" onclick="confirmReset()">Сбросить</button></div>
+  </div>
+</div>
+
+<script>
+var currentResetLogin = '';
+var currentEditLogin = '';
+var contentSections = [];
+var shopReportRows = [];
+var shopReportPage = 0;
+var shopReportPageSize = 10;
+var shopReportQuery = '';
+var shopReportSortKey = 'shop';
+var shopReportSortDirection = 1;
+var shopReportQuickFilter = '';
+var shopReportFilters = {
+  successMin: '', successMax: '',
+  failMin: '', failMax: '',
+  totalMin: '', totalMax: ''
+};
+var sessionsTimer = null;
+var allUsers = [];
+var activityView = 'summary';
+var activitySummary = [];
+var activityRows = [];
+var charts = {};
+
+function escHtml(s) { return String(s || '').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); charts[id] = null; } }
+
+function loadStats() {
+  google.script.run.withSuccessHandler(function(res) {
+    if (!res.ok) return;
+    document.getElementById('statsRow').innerHTML =
+      '<div class="stat-card"><div class="stat-label">Активных сессий</div><div class="stat-value">' + res.activeSessions + '</div></div>' +
+      '<div class="stat-card warn"><div class="stat-label">Входов сегодня</div><div class="stat-value">' + res.loginsToday + '</div></div>' +
+      '<div class="stat-card danger"><div class="stat-label">Отказов сегодня</div><div class="stat-value">' + res.failsToday + '</div></div>';
+  }).getAdminStats(ADMIN_TOKEN);
+}
+
+function showTab(name) {
+  var idx = { users: 0, sessions: 1, analytics: 2, logs: 3, activity: 4, content: 5, reports: 6 }[name];
+  document.querySelectorAll('.tabs button').forEach(function(b, i) { b.classList.toggle('active', i === idx); });
+  document.getElementById('usersPanel').classList.toggle('active', name === 'users');
+  document.getElementById('sessionsPanel').classList.toggle('active', name === 'sessions');
+  document.getElementById('analyticsPanel').classList.toggle('active', name === 'analytics');
+  document.getElementById('logsPanel').classList.toggle('active', name === 'logs');
+  document.getElementById('activityPanel').classList.toggle('active', name === 'activity');
+  document.getElementById('contentPanel').classList.toggle('active', name === 'content');
+  document.getElementById('reportsPanel').classList.toggle('active', name === 'reports');
+  if (name === 'users') { loadUsers(); loadStats(); }
+  if (name === 'sessions') { loadSessions(); startSessionsRefresh(); loadStats(); }
+  if (name === 'analytics') { loadAnalytics(); loadStats(); }
+  if (name === 'logs') { loadFailLogs(); loadStats(); }
+  if (name === 'activity') loadActivity();
+  if (name === 'content') loadContent();
+  if (name === 'reports') loadShopReport();
+  if (name !== 'sessions') stopSessionsRefresh();
+}
+
+function showLogTab(name) {
+  document.getElementById('failTabBtn').classList.toggle('active', name === 'fail');
+  document.getElementById('successTabBtn').classList.toggle('active', name === 'success');
+  document.getElementById('failLogs').style.display = name === 'fail' ? 'block' : 'none';
+  document.getElementById('successLogs').style.display = name === 'success' ? 'block' : 'none';
+  if (name === 'fail') loadFailLogs();
+  if (name === 'success') loadSuccessLogs();
+}
+
+function applyUserFilter() {
+  var q = document.getElementById('userFilter').value.toLowerCase().trim();
+  var filtered = q ? allUsers.filter(function(u) {
+    return (u.login || '').toLowerCase().indexOf(q) >= 0 || (u.shop || '').toLowerCase().indexOf(q) >= 0;
+  }) : allUsers;
+  renderUsersTable(filtered);
+}
+
+function renderUsersTable(users) {
+  if (!users.length) {
+    document.getElementById('usersList').innerHTML = '<div class="empty">Нет пользователей' + (document.getElementById('userFilter').value ? ' по фильтру' : '') + '</div>';
+    return;
+  }
+  var html = '<table><tr><th>Магазин / подразделение</th><th>Логин</th><th>Роль</th><th>Статус</th><th>Входов</th><th>Последний вход</th><th>Действия</th></tr>';
+  users.forEach(function(u) {
+    var esc = u.login.replace(/'/g, "\\'");
+    var shop = escHtml(u.shop || '—');
+    var isStale = false;
+    if (u.last_login && u.last_login !== '—') {
+      var m = String(u.last_login).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+      if (m) {
+        var lastDate = new Date(+m[3], +m[2] - 1, +m[1]);
+        var daysSince = (Date.now() - lastDate.getTime()) / 86400000;
+        if (daysSince > 10) isStale = true;
+      }
+    }
+    var rowClass = isStale ? ' style="background:#f1f5f9;color:#94a3b8;"' : '';
+    html += '<tr' + rowClass + '>';
+    html += '<td class="shop-cell">' + shop + '</td>';
+    html += '<td>' + escHtml(u.login) + ' <button class="btn" title="Копировать логин" onclick="copyText(\'' + esc + '\', this)">⧉</button></td>';
+    html += '<td>' + escHtml(u.role) + '</td>';
+    html += '<td><span class="status ' + (u.active ? 'status-on' : 'status-off') + '">' + (u.active ? 'Активен' : 'Отключён') + '</span></td>';
+    html += '<td style="text-align:center;font-weight:600;">' + (u.login_count || 0) + '</td>';
+    html += '<td style="font-size:12px;color:#667085;">' + escHtml(u.last_login) + '</td>';
+    html += '<td>';
+    html += '<button class="btn" onclick="toggleUser(\'' + esc + '\')">' + (u.active ? 'Отключить' : 'Включить') + '</button>';
+    html += '<button class="btn" onclick="openEditModal(\'' + esc + '\', \'' + (u.shop||'').replace(/'/g,"\\'") + '\', \'' + u.role + '\')" title="Изменить магазин/роль">✎</button>';
+    html += '<button class="btn btn-danger" onclick="openResetModal(\'' + esc + '\')">Сбросить пароль</button>';
+    html += '<button class="btn" onclick="revealPwd(\'' + esc + '\', this)" title="Показать пароль">👁</button>';
+    html += '<button class="btn btn-danger" onclick="logoutAll(\'' + esc + '\')" title="Завершить все сессии">⏻</button>';
+    html += '</td></tr>';
+  });
+  html += '</table>';
+  document.getElementById('usersList').innerHTML = html;
+}
+
+function openContentPreview() {
+  const bannerText = document.getElementById('contentBannerText').value.trim();
+  const showBanner = !!bannerText;
+  const banner = document.getElementById('previewBanner');
+  if (showBanner) {
+    banner.textContent = bannerText;
+    banner.className = 'preview-banner ' + document.getElementById('contentBannerType').value;
+    banner.style.display = 'block';
+  } else {
+    banner.textContent = '';
+    banner.className = 'preview-banner';
+    banner.style.display = 'none';
+  }
+
+  const maintenanceText = document.getElementById('contentMaintenanceMessage').value.trim();
+  const showMaintenance = !!maintenanceText || document.getElementById('contentMaintenanceEnabled').checked;
+  const maintenance = document.getElementById('previewMaintenance');
+  if (showMaintenance) {
+    maintenance.textContent = maintenanceText || 'Портал временно недоступен из-за технических работ. Попробуйте позже.';
+    maintenance.style.display = 'block';
+  } else {
+    maintenance.textContent = '';
+    maintenance.style.display = 'none';
+  }
+
+  document.getElementById('previewEmpty').style.display = showBanner || showMaintenance ? 'none' : 'block';
+  document.getElementById('contentPreviewModal').classList.remove('hidden');
+}
+
+function closeContentPreview() {
+  document.getElementById('contentPreviewModal').classList.add('hidden');
+}
+
+function loadShopReport() {
+  const start = document.getElementById('reportStart').value;
+  const end = document.getElementById('reportEnd').value;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.ok) {
+        document.getElementById('shopReportList').innerHTML = '<div class="empty">Ошибка: ' + escHtml(res && res.error ? res.error : 'Неизвестная ошибка') + '</div>';
+        return;
+      }
+      if (res.period) {
+        document.getElementById('reportStart').value = res.period.start;
+        document.getElementById('reportEnd').value = res.period.end;
+      }
+      const totals = res.totals || { success: 0, fail: 0, total: 0 };
+      const periodTotal = typeof totals.total === 'number' ? totals.total : totals.success + totals.fail;
+      document.getElementById('reportTotals').innerHTML =
+        '<div class="stat-card"><div class="stat-label">Успешных входов за период</div><div class="stat-value">' + totals.success + '</div></div>' +
+        '<div class="stat-card danger"><div class="stat-label">Неудачных попыток за период</div><div class="stat-value">' + totals.fail + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Всего попыток за период</div><div class="stat-value">' + periodTotal + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Магазинов в отчёте</div><div class="stat-value">' + (res.shops || []).length + '</div></div>';
+      shopReportRows = res.shops || [];
+      resetShopReportFilters();
+      const without = res.withoutLogins || [];
+      document.getElementById('shopsWithoutLoginsSummary').textContent = 'Магазины без успешных входов (' + without.length + ')';
+      document.getElementById('shopsWithoutLoginsList').innerHTML = without.length ?
+        '<ul>' + without.map(function(shop) { return '<li>' + escHtml(shop) + '</li>'; }).join('') + '</ul>' :
+        '<div class="empty">Все известные магазины имеют успешные входы за период.</div>';
+      const reportNotes = [];
+      if (res.legacy) reportNotes.push('Для части периода используются последние записи пользователей из старого журнала.');
+      if (res.allTimePartial) reportNotes.push('Общие итоги частично рассчитаны по доступным детальным записям.');
+      const legacyNote = document.getElementById('reportLegacyNote');
+      legacyNote.textContent = reportNotes.join(' ');
+      legacyNote.style.display = reportNotes.length ? 'block' : 'none';
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('shopReportList').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>';
+    })
+    .getShopReport(ADMIN_TOKEN, start, end);
+}
+
+function reportSortValue(row, key) {
+  if (key === 'shop') return String(row.shop || '').toLowerCase();
+  if (key === 'lastLogin' || key === 'allTimeLastLogin') {
+    const match = String(row[key] || '').match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/);
+    return match ? match[3] + '-' + match[2] + '-' + match[1] + 'T' + match[4] + ':' + match[5] : '';
+  }
+  let value = row[key];
+  if (key === 'total' && typeof value !== 'number') value = Number(row.success || 0) + Number(row.fail || 0);
+  const number = Number(value || 0);
+  return isFinite(number) ? number : 0;
+}
+
+function reportNumberInRange(value, min, max) {
+  const number = Number(value || 0);
+  const minNumber = min === '' ? null : Number(min);
+  const maxNumber = max === '' ? null : Number(max);
+  if (minNumber !== null && isFinite(minNumber) && number < minNumber) return false;
+  if (maxNumber !== null && isFinite(maxNumber) && number > maxNumber) return false;
+  return true;
+}
+
+function shopReportSortHeader(label, key) {
+  const active = shopReportSortKey === key;
+  const indicator = active ? (shopReportSortDirection > 0 ? '↑' : '↓') : '↕';
+  return '<th><button type="button" class="report-sort' + (active ? ' active' : '') +
+    '" onclick="sortShopReport(&quot;' + key + '&quot;)">' + escHtml(label) +
+    ' <span>' + indicator + '</span></button></th>';
+}
+
+function renderShopReportTable() {
+  const query = shopReportQuery.trim().toLowerCase();
+  const filtered = shopReportRows.filter(function(row) {
+    if (query && String(row.shop || '').toLowerCase().indexOf(query) < 0) return false;
+    const total = typeof row.total === 'number' ? row.total : Number(row.success || 0) + Number(row.fail || 0);
+    if (!reportNumberInRange(row.success, shopReportFilters.successMin, shopReportFilters.successMax)) return false;
+    if (!reportNumberInRange(row.fail, shopReportFilters.failMin, shopReportFilters.failMax)) return false;
+    if (!reportNumberInRange(total, shopReportFilters.totalMin, shopReportFilters.totalMax)) return false;
+    if (shopReportQuickFilter === 'no-success' && Number(row.success || 0) !== 0) return false;
+    if (shopReportQuickFilter === 'with-fail' && Number(row.fail || 0) <= 0) return false;
+    return true;
+  });
+  filtered.sort(function(a, b) {
+    const aValue = reportSortValue(a, shopReportSortKey);
+    const bValue = reportSortValue(b, shopReportSortKey);
+    if (aValue < bValue) return -shopReportSortDirection;
+    if (aValue > bValue) return shopReportSortDirection;
+    const aShop = String(a.shop || '');
+    const bShop = String(b.shop || '');
+    return aShop < bShop ? -1 : aShop > bShop ? 1 : 0;
+  });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / shopReportPageSize));
+  if (shopReportPage >= totalPages) shopReportPage = totalPages - 1;
+  if (shopReportPage < 0) shopReportPage = 0;
+  const start = shopReportPage * shopReportPageSize;
+  const rows = filtered.slice(start, start + shopReportPageSize);
+  const container = document.getElementById('shopReportList');
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty">Нет магазинов по фильтру.</div>';
+    return;
+  }
+  let html = '<div class="report-table-wrap"><table><thead><tr>' +
+    shopReportSortHeader('Магазин', 'shop') +
+    shopReportSortHeader('Успешных за период', 'success') +
+    shopReportSortHeader('Неудачных за период', 'fail') +
+    shopReportSortHeader('Всего за период', 'total') +
+    shopReportSortHeader('Последний вход за период', 'lastLogin') +
+    shopReportSortHeader('Успешных всего', 'allTimeTotal') +
+    shopReportSortHeader('Последний вход всего', 'allTimeLastLogin') +
+    '</tr></thead><tbody>';
+  rows.forEach(function(row) {
+    const periodTotal = typeof row.total === 'number' ? row.total : row.success + row.fail;
+    html += '<tr><td>' + escHtml(row.shop) + '</td>' +
+      '<td style="text-align:center;font-weight:600;">' + row.success + '</td>' +
+      '<td style="text-align:center;">' + row.fail + '</td>' +
+      '<td style="text-align:center;font-weight:600;">' + periodTotal + '</td>' +
+      '<td>' + escHtml(row.lastLogin || '—') + '</td>' +
+      '<td style="text-align:center;font-weight:600;">' + (row.allTimeTotal || 0) + '</td>' +
+      '<td>' + escHtml(row.allTimeLastLogin || '—') + '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  const filterNote = filtered.length === shopReportRows.length ? '' : ' · отфильтровано ' + filtered.length + ' из ' + shopReportRows.length;
+  html += '<div class="report-pagination"><span>Страница ' + (shopReportPage + 1) + ' из ' + totalPages + ' · показано ' + rows.length + ' из ' + filtered.length + filterNote + '</span>';
+  if (shopReportPage > 0) html += '<button class="btn" onclick="changeShopReportPage(-1)">← Назад</button>';
+  if (shopReportPage < totalPages - 1) html += '<button class="btn" onclick="changeShopReportPage(1)">Вперёд →</button>';
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function changeShopReportPage(delta) {
+  shopReportPage += delta;
+  renderShopReportTable();
+}
+
+function sortShopReport(key) {
+  if (shopReportSortKey === key) {
+    shopReportSortDirection *= -1;
+  } else {
+    shopReportSortKey = key;
+    shopReportSortDirection = key === 'shop' ? 1 : -1;
+  }
+  shopReportPage = 0;
+  renderShopReportTable();
+}
+
+function onShopReportNumericFilter() {
+  shopReportFilters = {
+    successMin: document.getElementById('reportSuccessMin').value,
+    successMax: document.getElementById('reportSuccessMax').value,
+    failMin: document.getElementById('reportFailMin').value,
+    failMax: document.getElementById('reportFailMax').value,
+    totalMin: document.getElementById('reportTotalMin').value,
+    totalMax: document.getElementById('reportTotalMax').value
+  };
+  shopReportPage = 0;
+  renderShopReportTable();
+}
+
+function setShopReportQuickFilter(mode) {
+  shopReportQuickFilter = mode && mode === shopReportQuickFilter ? '' : mode;
+  shopReportPage = 0;
+  renderShopReportTable();
+}
+
+function resetShopReportFilters() {
+  shopReportQuery = '';
+  shopReportQuickFilter = '';
+  shopReportSortKey = 'shop';
+  shopReportSortDirection = 1;
+  shopReportFilters = {
+    successMin: '', successMax: '',
+    failMin: '', failMax: '',
+    totalMin: '', totalMax: ''
+  };
+  shopReportPage = 0;
+  ['reportShopFilter', 'reportSuccessMin', 'reportSuccessMax', 'reportFailMin', 'reportFailMax', 'reportTotalMin', 'reportTotalMax'].forEach(function(id) {
+    const element = document.getElementById(id);
+    if (element) element.value = '';
+  });
+  renderShopReportTable();
+}
+
+function onReportShopFilter() {
+  shopReportQuery = document.getElementById('reportShopFilter').value;
+  shopReportPage = 0;
+  renderShopReportTable();
+}
+
+function notifyContentChanged() {
+  try { window.parent.postMessage({ type: 'portal:content-updated' }, '*'); } catch (e) {}
+}
+
+function loadContent() {
+  document.getElementById('contentSections').innerHTML = '<div class="empty">Загрузка...</div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) {
+        document.getElementById('contentSections').innerHTML = '<div class="empty">Ошибка: ' + escHtml(res.error) + '</div>';
+        return;
+      }
+      contentSections = res.sections || [];
+      renderContentSections();
+      var s = res.settings || {};
+      document.getElementById('contentBannerText').value = s.banner_text || '';
+      document.getElementById('contentBannerType').value = s.banner_type || 'info';
+      document.getElementById('contentBannerActive').checked = !!s.banner_active;
+      document.getElementById('contentMaintenanceEnabled').checked = !!s.maintenance_enabled;
+      document.getElementById('contentMaintenanceMessage').value = s.maintenance_message || '';
+      document.getElementById('contentNewYearEnabled').checked = !!s.newyear_enabled;
+      document.getElementById('contentNewYearStart').value = s.newyear_start || '';
+      document.getElementById('contentNewYearEnd').value = s.newyear_end || '';
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('contentSections').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>';
+    })
+    .getPortalContentSettings(ADMIN_TOKEN);
+}
+
+function renderContentSections() {
+  if (!contentSections.length) {
+    document.getElementById('contentSections').innerHTML = '<div class="empty">Разделов нет</div>';
+    return;
+  }
+  var html = '<table><tr><th>Ключ</th><th>Название</th><th>URL</th><th>Режим</th><th>Порядок</th><th>Статус</th><th>Роли</th><th>Файл</th><th></th></tr>';
+  contentSections.forEach(function(s, i) {
+    html += '<tr><td>' + escHtml(s.key) + '</td><td>' + escHtml(s.title) + '</td><td>' + escHtml(s.url || '—') + '</td><td>' + escHtml(s.mode) + '</td><td>' + (s.order || 0) + '</td><td>' + (s.active ? 'Активен' : 'Отключён') + '</td><td>' + escHtml(s.roles || 'Все') + '</td><td>' + escHtml(s.file || '—') + '</td><td><button class="btn" onclick="openSectionModal(' + i + ')">✎</button></td></tr>';
+  });
+  document.getElementById('contentSections').innerHTML = html + '</table>';
+}
+
+function openSectionModal(index) {
+  var s = index === undefined || index === null ? null : contentSections[index];
+  document.getElementById('sectionModalTitle').textContent = s ? 'Редактировать раздел' : 'Новый раздел';
+  document.getElementById('sectionKey').value = s ? s.key : '';
+  document.getElementById('sectionKey').disabled = !!s;
+  document.getElementById('sectionTitle').value = s ? s.title : '';
+  document.getElementById('sectionUrl').value = s ? s.url : '';
+  document.getElementById('sectionMode').value = s ? s.mode : 'iframe';
+  document.getElementById('sectionOrder').value = s ? (s.order || 0) : 0;
+  document.getElementById('sectionActive').checked = s ? !!s.active : true;
+  document.getElementById('sectionRoles').value = s ? s.roles : '';
+  document.getElementById('sectionFile').value = s ? s.file : '';
+  document.getElementById('sectionModal').classList.remove('hidden');
+}
+
+function closeSectionModal() { document.getElementById('sectionModal').classList.add('hidden'); }
+
+function confirmSection() {
+  var payload = {
+    key: document.getElementById('sectionKey').value.trim(),
+    title: document.getElementById('sectionTitle').value.trim(),
+    url: document.getElementById('sectionUrl').value.trim(),
+    mode: document.getElementById('sectionMode').value,
+    order: Number(document.getElementById('sectionOrder').value) || 0,
+    active: document.getElementById('sectionActive').checked,
+    roles: document.getElementById('sectionRoles').value.trim(),
+    file: document.getElementById('sectionFile').value.trim()
+  };
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { alert('Ошибка: ' + res.error); return; }
+      closeSectionModal();
+      notifyContentChanged();
+      loadContent();
+    })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .savePortalSection(ADMIN_TOKEN, JSON.stringify(payload));
+}
+
+function saveContentSettings() {
+  var payload = {
+    banner_text: document.getElementById('contentBannerText').value,
+    banner_type: document.getElementById('contentBannerType').value,
+    banner_active: document.getElementById('contentBannerActive').checked,
+    maintenance_enabled: document.getElementById('contentMaintenanceEnabled').checked,
+    maintenance_message: document.getElementById('contentMaintenanceMessage').value,
+    newyear_enabled: document.getElementById('contentNewYearEnabled').checked,
+    newyear_start: document.getElementById('contentNewYearStart').value,
+    newyear_end: document.getElementById('contentNewYearEnd').value
+  };
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { alert('Ошибка: ' + res.error); return; }
+      alert('Настройки контента сохранены');
+      notifyContentChanged();
+      loadContent();
+    })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .savePortalContentSettings(ADMIN_TOKEN, JSON.stringify(payload));
+}
+
+function loadUsers() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { document.getElementById('usersList').innerHTML = '<div class="empty">Ошибка: ' + escHtml(res.error) + '</div>'; return; }
+      allUsers = res.users || [];
+      applyUserFilter();
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('usersList').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>';
+    })
+    .getUsers(ADMIN_TOKEN);
+}
+
+function revealPwd(login, btn) {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { alert(res.error); return; }
+      var row = btn.closest('tr');
+      var cell = row.querySelector('.pwd-cell');
+      if (!cell) { cell = document.createElement('span'); cell.className = 'pwd-cell'; btn.parentNode.insertBefore(cell, btn); }
+      cell.textContent = res.password + ' ';
+      var cbtn = document.createElement('button');
+      cbtn.className = 'btn'; cbtn.textContent = '⧉'; cbtn.title = 'Копировать пароль';
+      cbtn.onclick = function(){ copyText(res.password, cbtn); };
+      cell.appendChild(cbtn);
+    })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .revealPassword(login, ADMIN_TOKEN);
+}
+
+function toggleUser(login) {
+  if (!confirm('Изменить статус пользователя «' + login + '»?')) return;
+  google.script.run
+    .withSuccessHandler(function(res) { if (res.ok) loadUsers(); else alert('Ошибка: ' + res.error); })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .toggleUser(login, ADMIN_TOKEN);
+}
+
+function logoutAll(login) {
+  if (!confirm('Завершить ВСЕ сессии пользователя «' + login + '»?')) return;
+  google.script.run
+    .withSuccessHandler(function(res) { if (res.ok) { alert('Завершено сессий: ' + res.count); loadUsers(); loadStats(); } else alert('Ошибка: ' + res.error); })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .logoutAllForLogin(login, ADMIN_TOKEN);
+}
+
+function openEditModal(login, shop, role) {
+  currentEditLogin = login;
+  document.getElementById('editLogin').textContent = login;
+  document.getElementById('editShop').value = shop || '';
+  document.getElementById('editRole').value = role || 'user';
+  document.getElementById('editModal').classList.remove('hidden');
+}
+function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); currentEditLogin = ''; }
+function confirmEdit() {
+  var shop = document.getElementById('editShop').value.trim();
+  var role = document.getElementById('editRole').value;
+  google.script.run
+    .withSuccessHandler(function(res) { closeEditModal(); if (res.ok) { alert('Сохранено'); loadUsers(); } else alert('Ошибка: ' + res.error); })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .updateUser(currentEditLogin, shop, role, ADMIN_TOKEN);
+}
+
+function openAddModal() {
+  document.getElementById('addShop').value = '';
+  document.getElementById('addLogin').value = '';
+  document.getElementById('addPassword').value = '';
+  document.getElementById('addRole').value = 'user';
+  document.getElementById('addModal').classList.remove('hidden');
+}
+function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
+function confirmAdd() {
+  var shop = document.getElementById('addShop').value.trim();
+  var login = document.getElementById('addLogin').value.trim();
+  var pwd = document.getElementById('addPassword').value;
+  var role = document.getElementById('addRole').value;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      closeAddModal();
+      if (res.ok) { alert('Пользователь создан.\nЛогин: ' + login + '\nПароль: ' + pwd + '\n\nСкопируйте и отправьте сотруднику.'); loadUsers(); loadStats(); }
+      else alert('Ошибка: ' + res.error);
+    })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .addUser(login, pwd, role, shop, ADMIN_TOKEN);
+}
+
+function openResetModal(login) {
+  currentResetLogin = login;
+  document.getElementById('modalLogin').textContent = login;
+  document.getElementById('newPassword').value = '';
+  document.getElementById('passwordModal').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('passwordModal').classList.add('hidden'); currentResetLogin = ''; }
+function confirmReset() {
+  var pwd = document.getElementById('newPassword').value;
+  if (!pwd) { alert('Введите пароль'); return; }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      closeModal();
+      if (res.ok) { alert('Пароль сброшен для ' + currentResetLogin + ':\n' + pwd + '\n\nВсе сессии пользователя завершены.\nСкопируйте и отправьте сотруднику.'); loadUsers(); loadStats(); loadSessions(); }
+      else alert('Ошибка: ' + res.error);
+    })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .resetPassword(currentResetLogin, pwd, ADMIN_TOKEN);
+}
+
+function generatePwd(inputId) {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$';
+  var pwd = 'Aa1!';
+  for (var i = 0; i < 10; i++) pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+  document.getElementById(inputId).value = pwd;
+}
+
+function copyText(text, btn) {
+  if (!text) return;
+  var done = function() { var old = btn.textContent; btn.textContent = '✓'; setTimeout(function(){ btn.textContent = old; }, 1200); };
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text, done); }); }
+  else { fallbackCopy(text, done); }
+}
+function fallbackCopy(text, cb) {
+  var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); cb(); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function loadSessions() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { document.getElementById('sessionsList').innerHTML = '<div class="empty">Ошибка: ' + escHtml(res.error) + '</div>'; return; }
+      if (!res.sessions.length) { document.getElementById('sessionsList').innerHTML = '<div class="empty">Нет активных сессий</div>'; return; }
+      var now = Date.now();
+      var html = '<table><tr><th>Магазин</th><th>Логин</th><th>Роль</th><th>Истекает</th><th>IP</th><th>Устройство</th><th>Действие</th></tr>';
+      res.sessions.forEach(function(s) {
+        var exp = new Date(s.exp);
+        var minsLeft = Math.max(0, Math.ceil((exp - now) / 60000));
+        var relText = minsLeft > 0 ? 'через ' + minsLeft + ' мин' : 'истекло';
+        var th = s.tokenHash.replace(/'/g, "\\'");
+        html += '<tr>';
+        html += '<td class="shop-cell">' + escHtml(s.shop || '—') + '</td>';
+        html += '<td>' + escHtml(s.login) + '</td>';
+        html += '<td>' + escHtml(s.role) + '</td>';
+        html += '<td>' + relText + '</td>';
+        html += '<td>' + escHtml(s.ip || '—') + '</td>';
+        html += '<td>' + escHtml(s.screen || '—') + '</td>';
+        html += '<td><button class="btn btn-danger" onclick="forceLogout(\'' + th + '\')">Выйти</button></td>';
+        html += '</tr>';
+      });
+      html += '</table>';
+      document.getElementById('sessionsList').innerHTML = html;
+      document.getElementById('refreshNote').textContent = '(обновлено: ' + new Date().toLocaleTimeString('ru-RU') + ')';
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('sessionsList').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>';
+    })
+    .getActiveSessions(ADMIN_TOKEN);
+}
+
+function forceLogout(tokenHash) {
+  if (!confirm('Принудительно завершить сессию?')) return;
+  google.script.run
+    .withSuccessHandler(function(res) { if (res.ok) { loadSessions(); loadStats(); } else alert('Ошибка: ' + res.error); })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .forceLogout(tokenHash, ADMIN_TOKEN);
+}
+
+function startSessionsRefresh() { stopSessionsRefresh(); sessionsTimer = setInterval(loadSessions, 30000); }
+function stopSessionsRefresh() { if (sessionsTimer) { clearInterval(sessionsTimer); sessionsTimer = null; } }
+
+function loadFailLogs() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { document.getElementById('failLogs').innerHTML = '<div class="empty">Ошибка: ' + escHtml(res.error) + '</div>'; return; }
+      if (!res.rows.length) { document.getElementById('failLogs').innerHTML = '<div class="empty">Нет неудачных попыток</div>'; return; }
+      var html = '<table><tr><th>Время</th><th>Логин</th><th>Магазин</th><th>Причина</th><th>IP</th></tr>';
+      res.rows.forEach(function(r) {
+        html += '<tr><td>' + escHtml(r.ts) + '</td><td>' + escHtml(r.login) + '</td><td class="shop-cell">' + escHtml(r.shop || '—') + '</td><td>' + escHtml(r.reason) + '</td><td>' + escHtml(r.ip || '—') + '</td></tr>';
+      });
+      html += '</table>';
+      document.getElementById('failLogs').innerHTML = html;
+    })
+    .withFailureHandler(function(err) { document.getElementById('failLogs').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>'; })
+    .getLoginLogs(ADMIN_TOKEN);
+}
+
+function loadSuccessLogs() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { document.getElementById('successLogs').innerHTML = '<div class="empty">Ошибка: ' + escHtml(res.error) + '</div>'; return; }
+      if (!res.rows.length) { document.getElementById('successLogs').innerHTML = '<div class="empty">Нет успешных входов</div>'; return; }
+      var html = '<table><tr><th>Время</th><th>Логин</th><th>Магазин</th><th>Всего входов</th><th>IP</th></tr>';
+      res.rows.forEach(function(r) {
+        html += '<tr><td>' + escHtml(r.ts) + '</td><td>' + escHtml(r.login) + '</td><td class="shop-cell">' + escHtml(r.shop || '—') + '</td><td>' + r.count + '</td><td>' + escHtml(r.ip || '—') + '</td></tr>';
+      });
+      html += '</table>';
+      document.getElementById('successLogs').innerHTML = html;
+    })
+    .withFailureHandler(function(err) { document.getElementById('successLogs').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>'; })
+    .getSuccessLogs(ADMIN_TOKEN);
+}
+
+function loadAnalytics() {
+  if (typeof Chart === 'undefined') {
+    document.getElementById('analyticsPanel').querySelector('.stats-grid').innerHTML = '<div class="empty">Не удалось загрузить библиотеку графиков (Chart.js)</div>';
+    return;
+  }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) return;
+      drawDaysChart(res.days);
+      drawHoursChart(res.hours);
+      drawShopsChart(res.topShops);
+      drawRolesChart(res.roles);
+    })
+    .withFailureHandler(function(err) { console.error('Analytics error:', err); })
+    .getAnalytics(ADMIN_TOKEN);
+}
+
+function drawDaysChart(data) {
+  destroyChart('days');
+  charts.days = new Chart(document.getElementById('chartDays'), {
+    type: 'bar',
+    data: { labels: data.labels, datasets: [{ label: 'Входы', data: data.counts, backgroundColor: 'rgba(79,70,229,0.7)', borderColor: '#4f46e5', borderWidth: 1, borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 10, font: { size: 10 } }, grid: { display: false } }, y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } } } } }
+  });
+}
+
+function drawHoursChart(data) {
+  destroyChart('hours');
+  charts.hours = new Chart(document.getElementById('chartHours'), {
+    type: 'line',
+    data: { labels: data.labels, datasets: [{ label: 'Событий', data: data.counts, borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.1)', fill: true, tension: 0.3, pointRadius: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 12, font: { size: 10 } }, grid: { display: false } }, y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } } } } }
+  });
+}
+
+function drawShopsChart(data) {
+  destroyChart('shops');
+  if (!data.labels.length) { document.getElementById('chartShops').getContext('2d').clearRect(0,0,9999,9999); return; }
+  charts.shops = new Chart(document.getElementById('chartShops'), {
+    type: 'bar',
+    data: { labels: data.labels.map(l => l.length > 22 ? l.slice(0,20)+'…' : l), datasets: [{ label: 'Неудачных входов', data: data.counts, backgroundColor: 'rgba(225,29,72,0.7)', borderColor: '#e11d48', borderWidth: 1, borderRadius: 4 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } } }, y: { ticks: { font: { size: 10 } }, grid: { display: false } } } }
+  });
+}
+
+function drawRolesChart(data) {
+  destroyChart('roles');
+  if (!data.labels.length) return;
+  charts.roles = new Chart(document.getElementById('chartRoles'), {
+    type: 'doughnut',
+    data: { labels: data.labels, datasets: [{ data: data.counts, backgroundColor: ['#4f46e5', '#059669', '#d97706', '#e11d48', '#0284c7'], borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { font: { size: 12 }, padding: 10 } } } }
+  });
+}
+
+function setActivityView(v) {
+  activityView = v;
+  document.getElementById('actViewSummary').classList.toggle('btn-primary', v === 'summary');
+  document.getElementById('actViewTimeline').classList.toggle('btn-primary', v === 'timeline');
+  renderActivity();
+}
+
+function loadActivity() {
+  document.getElementById('activityList').innerHTML = '<div class="empty">Загрузка...</div>';
+  var fail = function(err) {
+    document.getElementById('activityList').innerHTML =
+      '<div class="empty">Ошибка: ' + escHtml(err && err.message ? err.message : err) + '</div>';
+  };
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.ok) {
+        document.getElementById('activityList').innerHTML =
+          '<div class="empty">Ошибка: ' + escHtml(res && res.error ? res.error : 'нет ответа сервера') + '</div>';
+        return;
+      }
+      activitySummary = res.users || [];
+      google.script.run
+        .withSuccessHandler(function(res2) {
+          activityRows = (res2 && res2.ok && res2.rows) || [];
+          renderActivity();
+        })
+        .withFailureHandler(fail)
+        .getPageActivity(ADMIN_TOKEN, '');
+    })
+    .withFailureHandler(fail)
+    .getPageActivitySummary(ADMIN_TOKEN);
+}
+
+function fmtDur(sec) {
+  if (sec < 60) return sec + ' сек';
+  if (sec < 3600) return Math.floor(sec / 60) + ' мин' + (sec % 60 ? ' ' + (sec % 60) + ' сек' : '');
+  return Math.floor(sec / 3600) + ' ч ' + Math.round((sec % 3600) / 60) + ' мин';
+}
+
+function renderOnline() {
+  var online = activitySummary.filter(function(u) { return u.open; });
+  var block = document.getElementById('onlineBlock');
+  if (!online.length) { block.innerHTML = ''; return; }
+  online.sort(function(a, b) { return a.login < b.login ? -1 : 1; });
+  var html = '<div class="online-title">Сейчас онлайн — ' + online.length + '</div>';
+  html += '<div class="online-grid">';
+  online.forEach(function(u) {
+    html += '<div class="online-card">' +
+      '<span class="online-dot"></span>' +
+      '<b>' + escHtml(u.login) + '</b>' +
+      '<span class="oc-page">' + escHtml(u.lastPage) + ' · ' + escHtml(u.lastTime) + '</span>' +
+      '</div>';
+  });
+  block.innerHTML = html + '</div>';
+}
+
+function renderActivity() {
+  renderOnline();
+  if (activityView === 'summary') return renderSummary();
+  return renderTimeline();
+}
+
+function renderSummary() {
+  var q = document.getElementById('activityFilter').value.toLowerCase().trim();
+  var users = activitySummary.filter(function(u) {
+    if (!q) return true;
+    return (u.login + ' ' + u.shop + ' ' + u.lastPage).toLowerCase().indexOf(q) >= 0;
+  });
+  if (!users.length) { document.getElementById('activityList').innerHTML = '<div class="empty">Сегодня визитов нет</div>'; return; }
+  var html = '<table><tr><th>Логин</th><th>Магазин</th><th>Время за сегодня</th><th>Визитов</th><th>Последний раздел</th><th>Статус</th></tr>';
+  users.forEach(function(u) {
+    html += '<tr style="cursor:pointer;" onclick="openUserTimeline(\'' + String(u.login).replace(/'/g, "\\'") + '\')">';
+    html += '<td><b>' + escHtml(u.login) + '</b></td>';
+    html += '<td class="shop-cell">' + escHtml(u.shop || '—') + '</td>';
+    html += '<td style="font-weight:600;">' + fmtDur(u.total) + '</td>';
+    html += '<td style="text-align:center;">' + u.visits + '</td>';
+    html += '<td>' + escHtml(u.lastPage) + ' <span style="color:#667085;font-size:11px;">(' + escHtml(u.lastTime) + ')</span></td>';
+    html += '<td>' + (u.open ? '<span class="status status-on">сейчас здесь</span>' : '<span class="status" style="background:#f2f4f7;color:#667085;">вышел из раздела</span>') + '</td>';
+    html += '</tr>';
+  });
+  document.getElementById('activityList').innerHTML = html + '</table><p class="hint">Клик по строке — хронология этого пользователя за сегодня.</p>';
+}
+
+function renderTimeline() {
+  var q = document.getElementById('activityFilter').value.toLowerCase().trim();
+  var hideGl = document.getElementById('hideGlance').checked;
+  var rows = activityRows.filter(function(r) {
+    if (q && (r.login + ' ' + r.shop + ' ' + r.page).toLowerCase().indexOf(q) < 0) return false;
+    if (hideGl && !r.open && r.dur < 10) return false;
+    return true;
+  });
+  if (!rows.length) { document.getElementById('activityList').innerHTML = '<div class="empty">Нет данных по фильтру</div>'; return; }
+  var html = '<table><tr><th>Открыл</th><th>Логин</th><th>Магазин</th><th>Раздел</th><th>Был на странице</th></tr>';
+  rows.forEach(function(r) {
+    html += '<tr><td>' + escHtml(r.ts) + '</td><td>' + escHtml(r.login) + '</td><td class="shop-cell">' +
+      escHtml(r.shop || '—') + '</td><td>' + escHtml(r.page) + '</td><td>' +
+      (r.open ? '<b style="color:#059669;">сейчас здесь</b>' : fmtDur(r.dur)) + '</td></tr>';
+  });
+  document.getElementById('activityList').innerHTML = html + '</table>';
+}
+
+function openUserTimeline(login) {
+  document.getElementById('activityFilter').value = login;
+  setActivityView('timeline');
+}
+
+loadUsers();
+loadStats();
+</script>
+<script>
+(function () {
+  var T = '<?= pageToken ?>', P = '<?= pageKey ?>';
+  window.addEventListener('pagehide', function () {
+    try { google.script.run.endPageVisit(T, P); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
