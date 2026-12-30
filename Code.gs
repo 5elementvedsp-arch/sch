@@ -1871,11 +1871,25 @@ function getShopReport(token, startDate, endDate) {
   };
 
   const stats = Object.create(null);
+  const allTimeStats = Object.create(null);
   const loginToShop = Object.create(null);
+  function updateLastDate(current, value) {
+    if (!value) return current;
+    const date = new Date(value);
+    if (!isFinite(date.getTime())) return current;
+    return !current || date.getTime() > current.getTime() ? date : current;
+  }
   function ensureShop(value) {
     const shop = String(value || '').trim() || 'Магазин не указан';
-    if (!stats[shop]) stats[shop] = { shop: shop, success: 0, fail: 0 };
+    if (!stats[shop]) stats[shop] = {
+      shop: shop, success: 0, fail: 0, lastPeriod: null
+    };
     return stats[shop];
+  }
+  function ensureAllTimeShop(value) {
+    const shop = String(value || '').trim() || 'Магазин не указан';
+    if (!allTimeStats[shop]) allTimeStats[shop] = { shop: shop, total: 0, last: null };
+    return allTimeStats[shop];
   }
   function shopForLogin(login, explicitShop) {
     const explicit = String(explicitShop || '').trim();
@@ -1909,34 +1923,76 @@ function getShopReport(token, startDate, endDate) {
   }
 
   const successRows = [];
+  const allSuccessRows = [];
   const successSh = ss.getSheetByName(LOGIN_SUCCESS_SHEET);
   if (successSh && successSh.getLastRow() > 1) {
     const data = successSh.getDataRange().getValues();
     for (let i = 1; i < data.length; i++) {
-      if (digestInPeriod_(data[i][0], period)) successRows.push({ login: data[i][1], shop: data[i][2] });
+      const row = { login: data[i][1], shop: data[i][2], timestamp: data[i][0] };
+      allSuccessRows.push(row);
+      if (digestInPeriod_(row.timestamp, period)) successRows.push(row);
     }
   }
   let usedLegacy = false;
+  let allTimePartial = false;
   const logSh = ss.getSheetByName('logins');
+  const loginData = logSh ? logSh.getDataRange().getValues() : [];
+  const allTimeLogins = Object.create(null);
   if (logSh) {
-    const data = logSh.getDataRange().getValues();
-    const detailedLogins = Object.create(null);
+    const periodLogins = Object.create(null);
     successRows.forEach(row => {
-      detailedLogins[String(row.login || '').trim().toLowerCase()] = true;
+      periodLogins[String(row.login || '').trim().toLowerCase()] = true;
     });
-    for (let i = 1; i < data.length; i++) {
-      if (!digestInPeriod_(data[i][1], period)) continue;
-      const login = String(data[i][0] || '').trim();
+    for (let i = 1; i < loginData.length; i++) {
+      const login = String(loginData[i][0] || '').trim();
       const loginKey = login.toLowerCase();
-      if (detailedLogins[loginKey]) continue;
-      successRows.push({ login: login, shop: data[i][6] });
-      detailedLogins[loginKey] = true;
+      const allTimeRow = ensureAllTimeShop(shopForLogin(login, loginData[i][6]));
+      const count = Number(loginData[i][2] || 0);
+      if (isFinite(count) && count > 0) {
+        allTimeRow.total += count;
+        allTimeLogins[loginKey] = true;
+      }
+      allTimeRow.last = updateLastDate(allTimeRow.last, loginData[i][1]);
+      if (!digestInPeriod_(loginData[i][1], period)) continue;
+      if (periodLogins[loginKey]) continue;
+      successRows.push({ login: login, shop: loginData[i][6], timestamp: loginData[i][1] });
+      periodLogins[loginKey] = true;
       usedLegacy = true;
     }
   }
-  successRows.forEach(row => ensureShop(shopForLogin(row.login, row.shop)).success++);
 
-  const shops = Object.keys(stats).map(key => stats[key]).sort((a, b) => a.shop < b.shop ? -1 : a.shop > b.shop ? 1 : 0);
+  allSuccessRows.forEach(row => {
+    const loginKey = String(row.login || '').trim().toLowerCase();
+    const allTimeRow = ensureAllTimeShop(shopForLogin(row.login, row.shop));
+    allTimeRow.last = updateLastDate(allTimeRow.last, row.timestamp);
+    if (!allTimeLogins[loginKey]) {
+      allTimeRow.total++;
+      allTimePartial = true;
+    }
+  });
+
+  successRows.forEach(row => {
+    const statsRow = ensureShop(shopForLogin(row.login, row.shop));
+    statsRow.success++;
+    statsRow.lastPeriod = updateLastDate(statsRow.lastPeriod, row.timestamp);
+  });
+
+  function formatReportDate(value) {
+    return value ? Utilities.formatDate(value, timeZone, 'dd.MM.yyyy HH:mm') : '';
+  }
+  const shops = Object.keys(stats).map(key => {
+    const row = stats[key];
+    const allTime = allTimeStats[row.shop];
+    return {
+      shop: row.shop,
+      success: row.success,
+      fail: row.fail,
+      total: row.success + row.fail,
+      lastLogin: formatReportDate(row.lastPeriod),
+      allTimeTotal: allTime ? allTime.total : 0,
+      allTimeLastLogin: allTime ? formatReportDate(allTime.last) : ''
+    };
+  }).sort((a, b) => a.shop < b.shop ? -1 : a.shop > b.shop ? 1 : 0);
   const withoutLogins = shops.filter(row => row.success === 0).map(row => row.shop);
   return {
     ok: true,
@@ -1944,7 +2000,8 @@ function getShopReport(token, startDate, endDate) {
     shops: shops,
     withoutLogins: withoutLogins,
     legacy: usedLegacy,
-    totals: { success: successRows.length, fail: failCount }
+    allTimePartial: allTimePartial,
+    totals: { success: successRows.length, fail: failCount, total: successRows.length + failCount }
   };
 }
 

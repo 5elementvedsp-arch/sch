@@ -176,7 +176,7 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
     <label for="reportEnd">по</label><input id="reportEnd" type="date">
     <button class="btn btn-primary" onclick="loadShopReport()">Сформировать</button>
   </div>
-  <p class="hint">Если даты не указаны, отчёт формируется за прошедший календарный день по часовому поясу таблицы.</p>
+  <p class="hint">Если даты не указаны, отчёт формируется за прошедший календарный день по часовому поясу таблицы.<br>«Всего за период» — успешные входы плюс неудачные попытки. Колонки «всего» показывают успешные входы по накопительному журналу.</p>
   <div class="filter-row"><input id="reportShopFilter" type="search" placeholder="Найти магазин..." oninput="onReportShopFilter()"></div>
   <div id="reportTotals" class="stats"></div>
   <h3>Входы по магазинам</h3>
@@ -424,10 +424,12 @@ function loadShopReport() {
         document.getElementById('reportStart').value = res.period.start;
         document.getElementById('reportEnd').value = res.period.end;
       }
-      const totals = res.totals || { success: 0, fail: 0 };
+      const totals = res.totals || { success: 0, fail: 0, total: 0 };
+      const periodTotal = typeof totals.total === 'number' ? totals.total : totals.success + totals.fail;
       document.getElementById('reportTotals').innerHTML =
-        '<div class="stat-card"><div class="stat-label">Успешных входов</div><div class="stat-value">' + totals.success + '</div></div>' +
-        '<div class="stat-card danger"><div class="stat-label">Неудачных попыток</div><div class="stat-value">' + totals.fail + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Успешных входов за период</div><div class="stat-value">' + totals.success + '</div></div>' +
+        '<div class="stat-card danger"><div class="stat-label">Неудачных попыток за период</div><div class="stat-value">' + totals.fail + '</div></div>' +
+        '<div class="stat-card"><div class="stat-label">Всего попыток за период</div><div class="stat-value">' + periodTotal + '</div></div>' +
         '<div class="stat-card"><div class="stat-label">Магазинов в отчёте</div><div class="stat-value">' + (res.shops || []).length + '</div></div>';
       shopReportRows = res.shops || [];
       shopReportPage = 0;
@@ -439,7 +441,12 @@ function loadShopReport() {
       document.getElementById('shopsWithoutLoginsList').innerHTML = without.length ?
         '<ul>' + without.map(function(shop) { return '<li>' + escHtml(shop) + '</li>'; }).join('') + '</ul>' :
         '<div class="empty">Все известные магазины имеют успешные входы за период.</div>';
-      document.getElementById('reportLegacyNote').style.display = res.legacy ? 'block' : 'none';
+      const reportNotes = [];
+      if (res.legacy) reportNotes.push('Для части периода используются последние записи пользователей из старого журнала.');
+      if (res.allTimePartial) reportNotes.push('Общие итоги частично рассчитаны по доступным детальным записям.');
+      const legacyNote = document.getElementById('reportLegacyNote');
+      legacyNote.textContent = reportNotes.join(' ');
+      legacyNote.style.display = reportNotes.length ? 'block' : 'none';
     })
     .withFailureHandler(function(err) {
       document.getElementById('shopReportList').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>';
@@ -462,9 +469,16 @@ function renderShopReportTable() {
     container.innerHTML = '<div class="empty">Нет магазинов по фильтру.</div>';
     return;
   }
-  let html = '<div class="report-table-wrap"><table><thead><tr><th>Магазин</th><th>Успешных входов</th><th>Неудачных попыток</th><th>Статус</th></tr></thead><tbody>';
+  let html = '<div class="report-table-wrap"><table><thead><tr><th>Магазин</th><th>Успешных за период</th><th>Неудачных за период</th><th>Всего за период</th><th>Последний вход за период</th><th>Успешных всего</th><th>Последний вход всего</th></tr></thead><tbody>';
   rows.forEach(function(row) {
-    html += '<tr><td>' + escHtml(row.shop) + '</td><td style="text-align:center;font-weight:600;">' + row.success + '</td><td style="text-align:center;">' + row.fail + '</td><td>' + (row.success ? 'Были входы' : 'Без успешных входов') + '</td></tr>';
+    const periodTotal = typeof row.total === 'number' ? row.total : row.success + row.fail;
+    html += '<tr><td>' + escHtml(row.shop) + '</td>' +
+      '<td style="text-align:center;font-weight:600;">' + row.success + '</td>' +
+      '<td style="text-align:center;">' + row.fail + '</td>' +
+      '<td style="text-align:center;font-weight:600;">' + periodTotal + '</td>' +
+      '<td>' + escHtml(row.lastLogin || '—') + '</td>' +
+      '<td style="text-align:center;font-weight:600;">' + (row.allTimeTotal || 0) + '</td>' +
+      '<td>' + escHtml(row.allTimeLastLogin || '—') + '</td></tr>';
   });
   html += '</tbody></table></div>';
   html += '<div class="report-pagination"><span>Страница ' + (shopReportPage + 1) + ' из ' + totalPages + ' · показано ' + rows.length + ' из ' + filtered.length + '</span>';
