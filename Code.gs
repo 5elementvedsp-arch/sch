@@ -453,7 +453,7 @@ function doGet(e) {
     let meta = pageMeta_(page);
     if (page === '2027') {
       meta = {
-        roles: meta ? meta.roles : '',
+        roles: '',
         active: true,
         file: '2027',
         title: meta && meta.title ? meta.title : 'Новогодний режим 2027'
@@ -474,6 +474,15 @@ function doGet(e) {
       return _refusePage_('Раздел доступен только администраторам');
     }
     if (!meta.active) return _refusePage_('Раздел отключён');
+    const newYearControl = page === 'dashboard' && String(s.role).toLowerCase() !== 'admin' && newYear2027Active_();
+    if (newYearControl) {
+      meta = {
+        roles: '',
+        active: true,
+        file: '2027',
+        title: 'Контроль — временно недоступен'
+      };
+    }
     if (!roleAllowed_(meta.roles, s.role)) return _refusePage_('Нет доступа к этому разделу');
     if (page === '2027' && !newYear2027Active_()) {
       return _refusePage_(newYear2027UnavailableMessage_());
