@@ -10,6 +10,8 @@ const MAX_GLOBAL_ATTEMPTS = 30;
 const MAX_SESSIONS = 1;
 const ATTEMPT_WINDOW_SEC = 600;
 const DIGEST_EMAIL = 'alexandr.kurashevich@patio-minsk.by';
+const NEW_YEAR_2027_START_ISO = '2026-12-31T16:00:00+03:00';
+const NEW_YEAR_2027_END_ISO = '2027-01-12T18:00:00+03:00';
 
 const ASSISTANT_MODEL = 'gemini-3.5-flash';
 const ASSISTANT_MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
@@ -446,7 +448,15 @@ function doGet(e) {
 
   if (page) {
     ensureSectionsSheet_();
-    const meta = pageMeta_(page);
+    let meta = pageMeta_(page);
+    if (page === '2027') {
+      meta = {
+        roles: meta ? meta.roles : '',
+        active: true,
+        file: '2027',
+        title: meta && meta.title ? meta.title : 'Новогодний режим 2027'
+      };
+    }
     if (!meta || !meta.file) return _refusePage_('Раздел не найден');
 
     const s = validateToken_(token);
@@ -462,6 +472,9 @@ function doGet(e) {
     }
     if (!meta.active) return _refusePage_('Раздел отключён');
     if (!roleAllowed_(meta.roles, s.role)) return _refusePage_('Нет доступа к этому разделу');
+    if (page === '2027' && !newYear2027Active_()) {
+      return _refusePage_('Новогодний режим доступен с 16:00 31.12.2026 по 18:00 12.01.2027 (UTC+3)');
+    }
 
     try { logPageOpen_(s.login, s.shop, page); } catch (err) {}
 
@@ -576,6 +589,43 @@ function pageMeta_(page) {
 
 function getDeploymentUrl() {
   try { return ScriptApp.getService().getUrl() || ''; } catch (err) { return ''; }
+}
+
+function newYear2027Active_(now) {
+  const current = now instanceof Date ? now : new Date();
+  const start = new Date(NEW_YEAR_2027_START_ISO).getTime();
+  const end = new Date(NEW_YEAR_2027_END_ISO).getTime();
+  return current.getTime() >= start && current.getTime() <= end;
+}
+
+function newYear2027ExtractText_(raw, pattern) {
+  const match = String(raw || '').match(pattern);
+  if (!match) return '';
+  return String(match[1] || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getNewYear2027Info() {
+  const active = newYear2027Active_();
+  let text = 'С Новым 2027 годом! Дата возвращения: 13.01.2027.';
+  try {
+    const raw = HtmlService.createTemplateFromFile('2027').getRawContent();
+    const greeting = newYear2027ExtractText_(raw, /<h1[^>]*class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<\/h1>/i);
+    const status = newYear2027ExtractText_(raw, /<h2[^>]*id=["']statusTitle["'][^>]*>([\s\S]*?)<\/h2>/i);
+    const notice = newYear2027ExtractText_(raw, /<p[^>]*class=["'][^"']*notice[^"']*["'][^>]*>([\s\S]*?)<\/p>/i);
+    const returnDate = newYear2027ExtractText_(raw, /<span[^>]*class=["'][^"']*date-value[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
+    const parts = [greeting, status, notice, returnDate ? 'Дата возвращения: ' + returnDate : ''].filter(Boolean);
+    if (parts.length) text = parts.join(' • ');
+  } catch (e) {}
+  return { ok: true, active: active, text: text.slice(0, 700) };
 }
 
 // ===================== checkLogin =====================
@@ -746,7 +796,7 @@ function getSections(token) {
 
   const cache = CacheService.getScriptCache();
   const gen = cache.get('sectionsGen') || '0';
-  const ck = 'sections-v2:' + gen + ':' + s.role;
+  const ck = 'sections-v3:' + gen + ':' + s.role;
   const c = cache.get(ck);
   if (c) { try { return { ok: true, sections: JSON.parse(c), role: s.role }; } catch (e) {} }
 
@@ -764,6 +814,7 @@ function getSections(token) {
     const title = String(row[1] || key);
     const url = String(row[2] || '').trim();
     const file = String(row[7] || '').trim();
+    if (key === '2027' || key === 'newyear2027' || file === '2027' || url === '__page=2027') continue;
     const isAssistant = file === 'Assistant' || url === '__page=assistant' || /помощник|поиск по документам/i.test(title);
     if (isAssistant) {
       if (assistantAdded || String(s.role).toLowerCase() !== 'admin') continue;
