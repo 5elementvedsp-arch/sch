@@ -3,6 +3,7 @@ const SESSIONS_SHEET = 'sessions';
 const SECTIONS_SHEET = 'sections';
 const VISITS_SHEET = 'page_visits';
 const OPEN_VISITS_SHEET = 'visits_open';   // 4.2
+const LOGIN_SUCCESS_SHEET = 'login_success';
 const TTL_MIN = 20;
 const TTL_BY_ROLE = { admin: 60, user: 20 };
 const MAX_ATTEMPTS = 5;
@@ -41,7 +42,7 @@ function portalRedesignFileIds_() {
 }
 
 const ASSISTANT_HTML_FILES = ['Loyal', 'Neobsl', 'Instr', 'NineEleven', 'Act', 'To', 'Dashboard', 'Nrp2', 'Admin'];
-const ASSISTANT_SHEET_BLACKLIST = ['users','sessions','sections','page_visits','admin_log','logins','login_attempts','ai_log','ai_kb','ai_sources'];
+const ASSISTANT_SHEET_BLACKLIST = ['users','sessions','sections','page_visits','admin_log','logins','login_attempts','login_success','ai_log','ai_kb','ai_sources'];
 
 // ===================== AUTH HELPERS =====================
 
@@ -1020,7 +1021,7 @@ function cleanupSessions_() {
     }
   }
   const cutoff = new Date(Date.now() - 90 * 24 * 3600 * 1000);
-  ['login_attempts', 'admin_log', 'page_visits', 'ai_log'].forEach(function (name) {
+  ['login_attempts', 'login_success', 'admin_log', 'page_visits', 'ai_log'].forEach(function (name) {
     const s = ss.getSheetByName(name);
     if (!s) return;
     const d = s.getDataRange().getValues();
@@ -1051,6 +1052,7 @@ function ensureLoginsSheet_() {
 }
 
 function recordLogin_(login, deviceInfo, shop) {
+  try { recordSuccessfulLogin_(login, shop); } catch (err) {}
   const sh = ensureLoginsSheet_();
   const data = sh.getDataRange().getValues();
   const want = String(login || '').trim().toLowerCase();
@@ -1082,6 +1084,27 @@ function ensureLoginAttemptsSheet_() {
     sh.getRange(1, 1, 1, 7).setFontWeight('bold');
   }
   return sh;
+}
+
+function ensureLoginSuccessSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(LOGIN_SUCCESS_SHEET);
+  if (!sh) sh = ss.insertSheet(LOGIN_SUCCESS_SHEET);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, 3).setValues([['timestamp', 'login', 'shop']]);
+    sh.getRange(1, 1, 1, 3).setFontWeight('bold');
+  } else if (sh.getLastColumn() < 3) {
+    const old = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const merged = ['timestamp', 'login', 'shop'].map((h, i) => old[i] || h);
+    sh.getRange(1, 1, 1, 3).setValues([merged]);
+    sh.getRange(1, 1, 1, 3).setFontWeight('bold');
+  }
+  return sh;
+}
+
+function recordSuccessfulLogin_(login, shop) {
+  const sh = ensureLoginSuccessSheet_();
+  sh.appendRow([new Date(), String(login || '').trim(), String(shop || '').trim()]);
 }
 
 function recordFailedLogin_(login, reason, deviceInfo) {
@@ -1503,42 +1526,112 @@ function makeHash_(password) {
 
 // ===================== DIGEST / BACKUP / TRIGGERS =====================
 
+function digestEscapeHtml_(value) {
+  return String(value === null || value === undefined ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function digestZonedMidnight_(key, timeZone) {
+  const parts = key.split('-').map(Number);
+  const desired = Date.UTC(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+  let guess = new Date(desired);
+  for (let i = 0; i < 3; i++) {
+    const formatted = Utilities.formatDate(guess, timeZone, 'yyyy-MM-dd HH:mm:ss');
+    const match = formatted.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+    if (!match) break;
+    const actual = Date.UTC(
+      Number(match[1]), Number(match[2]) - 1, Number(match[3]),
+      Number(match[4]), Number(match[5]), Number(match[6])
+    );
+    const diff = desired - actual;
+    if (!diff) break;
+    guess = new Date(guess.getTime() + diff);
+  }
+  return guess;
+}
+
+function digestPeriod_(ss, now) {
+  const timeZone = ss.getSpreadsheetTimeZone() || 'UTC';
+  const todayKey = Utilities.formatDate(now, timeZone, 'yyyy-MM-dd');
+  const parts = todayKey.split('-').map(Number);
+  const yesterday = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] - 1));
+  const yesterdayKey = yesterday.getUTCFullYear() + '-' +
+    String(yesterday.getUTCMonth() + 1).padStart(2, '0') + '-' +
+    String(yesterday.getUTCDate()).padStart(2, '0');
+  return {
+    start: digestZonedMidnight_(yesterdayKey, timeZone),
+    end: digestZonedMidnight_(todayKey, timeZone),
+    label: yesterdayKey.split('-').reverse().join('.'),
+    timeZone: timeZone
+  };
+}
+
+function digestInPeriod_(value, period) {
+  if (!value) return false;
+  const time = new Date(value).getTime();
+  return isFinite(time) && time >= period.start.getTime() && time < period.end.getTime();
+}
+
 function sendDailyDigest_() {
   try {
     const ss = SpreadsheetApp.getActive();
-    const sessSh = ss.getSheetByName(SESSIONS_SHEET);
+    const period = digestPeriod_(ss, new Date());
     const attSh = ss.getSheetByName('login_attempts');
-    const logSh = ss.getSheetByName('logins');
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    let activeCount = 0;
-    if (sessSh) {
-      const d = sessSh.getDataRange().getValues();
-      for (let i = 1; i < d.length; i++) if (new Date(d[i][2]) > now) activeCount++;
-    }
     let failCount = 0;
-    const newIps = new Set();
     if (attSh) {
       const d = attSh.getDataRange().getValues();
       for (let i = 1; i < d.length; i++) {
-        if (d[i][0] && new Date(d[i][0]) >= todayStart) failCount++;
-        const ip = String(d[i][4] || '').trim();
-        if (ip) newIps.add(ip);
+        if (!digestInPeriod_(d[i][0], period)) continue;
+        if (String(d[i][2] || 'fail').toLowerCase() === 'fail') failCount++;
       }
     }
-    let successCount = 0;
-    if (logSh) {
-      const d = logSh.getDataRange().getValues();
-      for (let i = 1; i < d.length; i++) if (d[i][1] && new Date(d[i][1]) >= todayStart) successCount++;
+
+    const successSh = ss.getSheetByName(LOGIN_SUCCESS_SHEET);
+    const successRows = [];
+    if (successSh && successSh.getLastRow() > 1) {
+      const d = successSh.getDataRange().getValues();
+      for (let i = 1; i < d.length; i++) {
+        if (digestInPeriod_(d[i][0], period)) successRows.push({ shop: String(d[i][2] || '').trim() });
+      }
     }
-    const subject = 'Дайджест портала ПАТИО — ' + now.toLocaleDateString('ru-RU');
-    const body =
-      '<h2>Дайджест портала ПАТИО</h2><p>Дата: ' + now.toLocaleString('ru-RU') + '</p><ul>' +
-      '<li>Активных сессий сейчас: <b>' + activeCount + '</b></li>' +
-      '<li>Успешных входов за сегодня: <b>' + successCount + '</b></li>' +
-      '<li>Неудачных попыток за сегодня: <b>' + failCount + '</b></li>' +
-      '<li>Уникальных IP за сегодня: <b>' + newIps.size + '</b>' +
-      (newIps.size > 0 ? ' (' + Array.from(newIps).slice(0, 10).join(', ') + ')' : '') + '</li></ul>';
+
+    let usedLegacy = false;
+    if (!successRows.length) {
+      const logSh = ss.getSheetByName('logins');
+      if (logSh) {
+        const d = logSh.getDataRange().getValues();
+        for (let i = 1; i < d.length; i++) {
+          if (!digestInPeriod_(d[i][1], period)) continue;
+          successRows.push({ shop: String(d[i][6] || '').trim() });
+        }
+        usedLegacy = successRows.length > 0;
+      }
+    }
+
+    const shopCounts = Object.create(null);
+    successRows.forEach(row => {
+      const shop = row.shop || 'Магазин не указан';
+      shopCounts[shop] = (shopCounts[shop] || 0) + 1;
+    });
+    const shops = Object.keys(shopCounts).map(shop => ({ shop: shop, count: shopCounts[shop] }))
+      .sort((a, b) => b.count - a.count || (a.shop < b.shop ? -1 : a.shop > b.shop ? 1 : 0));
+    const subject = 'Дайджест портала ПАТИО — за ' + period.label;
+    const shopList = shops.length ?
+      '<h3>Магазины с успешными входами</h3><ul>' + shops.map(row =>
+        '<li><b>' + digestEscapeHtml_(row.shop) + '</b> — ' + row.count + '</li>'
+      ).join('') + '</ul>' :
+      '<p>Успешных входов за период не было.</p>';
+    const body = '<h2>Дайджест портала ПАТИО</h2>' +
+      '<p>Период: <b>' + digestEscapeHtml_(period.label) + '</b> (' + digestEscapeHtml_(period.timeZone) + ')</p>' +
+      '<ul><li>Успешных входов: <b>' + successRows.length + '</b></li>' +
+      '<li>Неудачных попыток: <b>' + failCount + '</b></li>' +
+      '<li>Магазинов с входами: <b>' + shops.length + '</b></li></ul>' +
+      shopList +
+      (usedLegacy ? '<p><small>Для части истории использованы последние записи пользователей из старого журнала.</small></p>' : '');
     MailApp.sendEmail({ to: DIGEST_EMAIL, subject: subject, htmlBody: body });
   } catch (err) {
     Logger.log('Digest error: ' + err);
