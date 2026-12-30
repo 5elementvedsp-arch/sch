@@ -4,6 +4,7 @@ const SECTIONS_SHEET = 'sections';
 const VISITS_SHEET = 'page_visits';
 const OPEN_VISITS_SHEET = 'visits_open';   // 4.2
 const LOGIN_SUCCESS_SHEET = 'login_success';
+const CONTENT_SHEET = 'content_settings';
 const TTL_MIN = 20;
 const TTL_BY_ROLE = { admin: 60, user: 20 };
 const MAX_ATTEMPTS = 5;
@@ -42,7 +43,7 @@ function portalRedesignFileIds_() {
 }
 
 const ASSISTANT_HTML_FILES = ['Loyal', 'Neobsl', 'Instr', 'NineEleven', 'Act', 'To', 'Dashboard', 'Nrp2', 'Admin'];
-const ASSISTANT_SHEET_BLACKLIST = ['users','sessions','sections','page_visits','admin_log','logins','login_attempts','login_success','ai_log','ai_kb','ai_sources'];
+const ASSISTANT_SHEET_BLACKLIST = ['users','sessions','sections','page_visits','admin_log','logins','login_attempts','login_success','content_settings','ai_log','ai_kb','ai_sources'];
 
 // ===================== AUTH HELPERS =====================
 
@@ -468,13 +469,14 @@ function doGet(e) {
       ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
 
+    if (maintenanceEnabled_() && String(s.role).toLowerCase() !== 'admin') return _refusePage_(maintenanceMessage_());
     if (page === 'assistant' && String(s.role).toLowerCase() !== 'admin') {
       return _refusePage_('Раздел доступен только администраторам');
     }
     if (!meta.active) return _refusePage_('Раздел отключён');
     if (!roleAllowed_(meta.roles, s.role)) return _refusePage_('Нет доступа к этому разделу');
     if (page === '2027' && !newYear2027Active_()) {
-      return _refusePage_('Новогодний режим доступен с 16:00 31.12.2026 по 18:00 12.01.2027 (UTC+3)');
+      return _refusePage_(newYear2027UnavailableMessage_());
     }
 
     try { logPageOpen_(s.login, s.shop, page); } catch (err) {}
@@ -594,9 +596,23 @@ function getDeploymentUrl() {
 
 function newYear2027Active_(now) {
   const current = now instanceof Date ? now : new Date();
-  const start = new Date(NEW_YEAR_2027_START_ISO).getTime();
-  const end = new Date(NEW_YEAR_2027_END_ISO).getTime();
+  const settings = getContentSettings_();
+  if (!contentBool_(settings.newyear_enabled)) return false;
+  const start = new Date(settings.newyear_start || NEW_YEAR_2027_START_ISO).getTime();
+  const end = new Date(settings.newyear_end || NEW_YEAR_2027_END_ISO).getTime();
+  if (!isFinite(start) || !isFinite(end)) return false;
   return current.getTime() >= start && current.getTime() <= end;
+}
+
+function newYear2027UnavailableMessage_() {
+  const settings = getContentSettings_();
+  if (!contentBool_(settings.newyear_enabled)) return 'Новогодний режим 2027 сейчас отключён администратором.';
+  const timeZone = SpreadsheetApp.getActive().getSpreadsheetTimeZone() || 'UTC';
+  const start = new Date(settings.newyear_start || NEW_YEAR_2027_START_ISO);
+  const end = new Date(settings.newyear_end || NEW_YEAR_2027_END_ISO);
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return 'Новогодний режим 2027 сейчас недоступен.';
+  return 'Новогодний режим доступен с ' + Utilities.formatDate(start, timeZone, 'dd.MM.yyyy HH:mm') +
+    ' по ' + Utilities.formatDate(end, timeZone, 'dd.MM.yyyy HH:mm') + ' (часовой пояс таблицы).';
 }
 
 function newYear2027ExtractText_(raw, pattern) {
@@ -700,6 +716,10 @@ function checkLogin(login, password, deviceInfoJson) {
   const passwordOk = isRealHash ? hashPassword_(password, salt) === storedHash.toLowerCase() : password === storedHash;
   if (!passwordOk) return fail('Неверный пароль');
 
+  const requestedRole = String(found[colRole] || 'user').trim() || 'user';
+  if (maintenanceEnabled_() && requestedRole.toLowerCase() !== 'admin') {
+    return { ok: false, error: maintenanceMessage_(), maintenance: true };
+  }
   cache.remove(rlKey);
 
   const lock = LockService.getScriptLock();
@@ -794,6 +814,9 @@ function roleAllowed_(rolesCell, userRole) {
 function getSections(token) {
   const s = validateToken_(token);
   if (!s) return { ok: false, error: 'Сессия истекла, войдите заново' };
+  if (maintenanceEnabled_() && String(s.role).toLowerCase() !== 'admin') {
+    return { ok: false, error: maintenanceMessage_(), maintenance: true };
+  }
 
   const cache = CacheService.getScriptCache();
   const gen = cache.get('sectionsGen') || '0';
@@ -834,6 +857,242 @@ function getSections(token) {
   out.sort((a, b) => a.order - b.order);
   try { cache.put(ck, JSON.stringify(out), 60); } catch (e) {}
   return { ok: true, sections: out, role: s.role };
+}
+
+// ===================== PORTAL CONTENT =====================
+
+function contentDefaults_() {
+  return {
+    banner_text: '',
+    banner_type: 'info',
+    banner_active: false,
+    maintenance_enabled: false,
+    maintenance_message: 'Портал временно недоступен из-за технических работ. Попробуйте позже.',
+    newyear_enabled: true,
+    newyear_start: NEW_YEAR_2027_START_ISO,
+    newyear_end: NEW_YEAR_2027_END_ISO
+  };
+}
+
+function contentBool_(value) {
+  return value === true || value === 1 || String(value || '').trim().toLowerCase() === 'true' ||
+    String(value || '').trim() === '1';
+}
+
+function ensureContentSettingsSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(CONTENT_SHEET);
+  if (!sh) sh = ss.insertSheet(CONTENT_SHEET);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(['key', 'value']);
+    sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+  } else if (sh.getLastColumn() < 2) {
+    sh.getRange(1, 1, 1, 2).setValues([['key', 'value']]);
+    sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+  }
+  return sh;
+}
+
+function getContentSettings_() {
+  const result = contentDefaults_();
+  const sh = SpreadsheetApp.getActive().getSheetByName(CONTENT_SHEET);
+  if (!sh || sh.getLastRow() < 2) return result;
+  const data = sh.getDataRange().getValues();
+  const allowed = Object.keys(result);
+  for (let i = 1; i < data.length; i++) {
+    const key = String(data[i][0] || '').trim();
+    if (allowed.indexOf(key) < 0) continue;
+    result[key] = data[i][1] === null || data[i][1] === undefined ? '' : String(data[i][1]);
+  }
+  return result;
+}
+
+function saveContentSettingsValues_(values) {
+  const sh = ensureContentSettingsSheet_();
+  const data = sh.getDataRange().getValues();
+  const rows = {};
+  for (let i = 1; i < data.length; i++) rows[String(data[i][0] || '').trim()] = i + 1;
+  Object.keys(values).forEach(key => {
+    const value = values[key] === null || values[key] === undefined ? '' : String(values[key]);
+    if (rows[key]) sh.getRange(rows[key], 2).setValue(value);
+    else sh.appendRow([key, value]);
+  });
+}
+
+function getSectionsForAdmin_() {
+  const sh = ensureSectionsSheet_();
+  const data = sh.getDataRange().getValues();
+  const out = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const key = String(row[0] || '').trim();
+    if (!key) continue;
+    out.push({
+      key: key,
+      title: String(row[1] || key),
+      url: String(row[2] || ''),
+      mode: String(row[3] || 'iframe').toLowerCase(),
+      order: Number(row[4]) || 0,
+      active: contentBool_(row[5]),
+      roles: String(row[6] || ''),
+      file: String(row[7] || '')
+    });
+  }
+  return out;
+}
+
+function contentLocalFromIso_(value, timeZone) {
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return '';
+  return Utilities.formatDate(date, timeZone, "yyyy-MM-dd'T'HH:mm");
+}
+
+function contentLocalToIso_(value, timeZone) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/[zZ]$/.test(raw) || /[+-]\d{2}:?\d{2}$/.test(raw)) {
+    const parsed = new Date(raw);
+    return isNaN(parsed.getTime()) ? '' : parsed.toISOString();
+  }
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (!match) return '';
+  const parts = match.slice(1).map(Number);
+  const desired = Date.UTC(parts[0], parts[1] - 1, parts[2], parts[3], parts[4], parts[5] || 0);
+  const check = new Date(desired);
+  if (check.getUTCFullYear() !== parts[0] || check.getUTCMonth() !== parts[1] - 1 ||
+      check.getUTCDate() !== parts[2] || check.getUTCHours() !== parts[3] ||
+      check.getUTCMinutes() !== parts[4] || check.getUTCSeconds() !== (parts[5] || 0)) return '';
+  let guess = new Date(desired);
+  for (let i = 0; i < 3; i++) {
+    const formatted = Utilities.formatDate(guess, timeZone, 'yyyy-MM-dd HH:mm:ss');
+    const p = formatted.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+    if (!p) return '';
+    const actual = Date.UTC(Number(p[1]), Number(p[2]) - 1, Number(p[3]), Number(p[4]), Number(p[5]), Number(p[6]));
+    const diff = desired - actual;
+    if (!diff) break;
+    guess = new Date(guess.getTime() + diff);
+  }
+  return guess.toISOString();
+}
+
+function getPortalContentSettings(token) {
+  const admin = requireAdmin_(token);
+  if (!admin) return { ok: false, error: 'Нет доступа' };
+  const settings = getContentSettings_();
+  const timeZone = SpreadsheetApp.getActive().getSpreadsheetTimeZone() || 'UTC';
+  return {
+    ok: true,
+    settings: {
+      banner_text: String(settings.banner_text || ''),
+      banner_type: String(settings.banner_type || 'info'),
+      banner_active: contentBool_(settings.banner_active),
+      maintenance_enabled: contentBool_(settings.maintenance_enabled),
+      maintenance_message: String(settings.maintenance_message || ''),
+      newyear_enabled: contentBool_(settings.newyear_enabled),
+      newyear_start: contentLocalFromIso_(settings.newyear_start, timeZone),
+      newyear_end: contentLocalFromIso_(settings.newyear_end, timeZone)
+    },
+    sections: getSectionsForAdmin_()
+  };
+}
+
+function savePortalContentSettings(token, settingsJson) {
+  const admin = requireAdmin_(token);
+  if (!admin) return { ok: false, error: 'Нет доступа' };
+  let input;
+  try { input = JSON.parse(settingsJson || '{}'); } catch (e) { return { ok: false, error: 'Некорректные настройки' }; }
+  if (!input || typeof input !== 'object') return { ok: false, error: 'Некорректные настройки' };
+  const current = getContentSettings_();
+  const next = Object.assign({}, current);
+  const timeZone = SpreadsheetApp.getActive().getSpreadsheetTimeZone() || 'UTC';
+  if (input.banner_text !== undefined) next.banner_text = String(input.banner_text || '').slice(0, 500);
+  if (input.banner_type !== undefined) next.banner_type = String(input.banner_type || 'info').toLowerCase();
+  if (['info', 'success', 'warning', 'danger'].indexOf(String(next.banner_type)) < 0) return { ok: false, error: 'Неизвестный тип баннера' };
+  if (input.banner_active !== undefined) next.banner_active = contentBool_(input.banner_active);
+  if (input.maintenance_enabled !== undefined) next.maintenance_enabled = contentBool_(input.maintenance_enabled);
+  if (input.maintenance_message !== undefined) next.maintenance_message = String(input.maintenance_message || '').slice(0, 1000);
+  if (!String(next.maintenance_message || '').trim()) next.maintenance_message = contentDefaults_().maintenance_message;
+  if (input.newyear_enabled !== undefined) next.newyear_enabled = contentBool_(input.newyear_enabled);
+  if (input.newyear_start !== undefined) {
+    const iso = contentLocalToIso_(input.newyear_start, timeZone);
+    if (!iso) return { ok: false, error: 'Некорректная дата начала 2027' };
+    next.newyear_start = iso;
+  }
+  if (input.newyear_end !== undefined) {
+    const iso = contentLocalToIso_(input.newyear_end, timeZone);
+    if (!iso) return { ok: false, error: 'Некорректная дата окончания 2027' };
+    next.newyear_end = iso;
+  }
+  if (contentBool_(next.newyear_enabled)) {
+    const start = new Date(next.newyear_start).getTime();
+    const end = new Date(next.newyear_end).getTime();
+    if (!isFinite(start) || !isFinite(end) || start >= end) return { ok: false, error: 'Дата окончания 2027 должна быть позже даты начала' };
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, error: 'Сервер занят, попробуйте ещё раз' };
+  try { saveContentSettingsValues_(next); } finally { lock.releaseLock(); }
+  logAdmin_(admin.login, 'saveContentSettings', 'banner/maintenance/newyear');
+  return { ok: true };
+}
+
+function savePortalSection(token, sectionJson) {
+  const admin = requireAdmin_(token);
+  if (!admin) return { ok: false, error: 'Нет доступа' };
+  let input;
+  try { input = JSON.parse(sectionJson || '{}'); } catch (e) { return { ok: false, error: 'Некорректные данные раздела' }; }
+  if (!input || typeof input !== 'object') return { ok: false, error: 'Некорректные данные раздела' };
+  const key = String(input.key || '').trim();
+  const title = String(input.title || '').trim();
+  const url = String(input.url || '').trim();
+  const mode = String(input.mode || 'iframe').trim().toLowerCase();
+  const roles = String(input.roles || '').trim();
+  const file = String(input.file || '').trim();
+  const order = Math.max(0, Number(input.order) || 0);
+  const active = input.active === undefined ? true : contentBool_(input.active);
+  if (!/^[a-zA-Z0-9_-]{1,80}$/.test(key)) return { ok: false, error: 'Ключ раздела: латиница, цифры, _ и -' };
+  if (!title || title.length > 200) return { ok: false, error: 'Укажите название раздела' };
+  if (url.length > 1000 || !/^(__page=[a-zA-Z0-9_-]+|https?:\/\/[^\s<>"']+|$)/i.test(url)) return { ok: false, error: 'Некорректный URL раздела' };
+  if (['iframe', 'link'].indexOf(mode) < 0) return { ok: false, error: 'Режим должен быть iframe или link' };
+  if (!/^[a-zA-Z0-9_-]{0,80}$/.test(file)) return { ok: false, error: 'Некорректное имя HTML-файла' };
+  if (key.toLowerCase() === 'admin' && (!active || file !== 'Admin' || url !== '__page=admin' || !/(^|,)\s*admin\s*(,|$)/i.test(roles))) return { ok: false, error: 'Нельзя отключить раздел администрирования или потерять к нему доступ' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, error: 'Сервер занят, попробуйте ещё раз' };
+  try {
+    const sh = ensureSectionsSheet_();
+    const data = sh.getDataRange().getValues();
+    let found = false;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0] || '').trim().toLowerCase() !== key.toLowerCase()) continue;
+      sh.getRange(i + 1, 1, 1, 8).setValues([[key, title, url, mode, order, active, roles, file]]);
+      found = true;
+      break;
+    }
+    if (!found) sh.appendRow([key, title, url, mode, order, active, roles, file]);
+  } finally { lock.releaseLock(); }
+  try { CacheService.getScriptCache().put('sectionsGen', String(Date.now()), 3600); } catch (e) {}
+  logAdmin_(admin.login, 'saveSection', key);
+  return { ok: true };
+}
+
+function maintenanceEnabled_() {
+  return contentBool_(getContentSettings_().maintenance_enabled);
+}
+
+function maintenanceMessage_() {
+  return String(getContentSettings_().maintenance_message || contentDefaults_().maintenance_message);
+}
+
+function getPortalBanner() {
+  const settings = getContentSettings_();
+  const text = String(settings.banner_text || '').trim();
+  const active = contentBool_(settings.banner_active) && !!text;
+  return {
+    ok: true,
+    text: active ? text.slice(0, 500) : '',
+    type: String(settings.banner_type || 'info'),
+    maintenance: contentBool_(settings.maintenance_enabled),
+    maintenanceMessage: String(settings.maintenance_message || contentDefaults_().maintenance_message)
+  };
 }
 
 // ===================== SESSIONS =====================
@@ -982,6 +1241,7 @@ function heartbeat(token) {
   const exp = new Date(data[2]);
   const now = new Date();
   if (exp <= now) return { ok: false };
+  if (maintenanceEnabled_() && String(data[3] || 'user').toLowerCase() !== 'admin') return { ok: false, error: maintenanceMessage_(), maintenance: true };
   const ttl = getTtlMin_(String(data[3] || 'user'));
   sh.getRange(row, 3).setValue(new Date(now.getTime() + ttl * 60000));
   return { ok: true };

@@ -278,6 +278,13 @@
     #newYearMarquee.visible { display: block; }
     #newYearMarqueeTrack { display: inline-block; min-width: max-content; padding-left: 100%; white-space: nowrap; font-size: 12px; line-height: 1.4; animation: newYearMarquee 20s linear infinite; will-change: transform; }
     @keyframes newYearMarquee { to { transform: translateX(-100%); } }
+    .portal-content-banner { position: relative; z-index: 20; max-width: 1100px; margin: 12px auto; padding: 10px 14px; border-radius: 12px; font: 600 13px/1.4 Arial, sans-serif; }
+    .portal-content-banner.info { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .portal-content-banner.success { background: #ecfdf3; color: #067647; border: 1px solid #a7f3d0; }
+    .portal-content-banner.warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .portal-content-banner.danger { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
+    .portal-content-banner.hidden, #maintenanceNotice.hidden { display: none; }
+    #maintenanceNotice { position: relative; z-index: 20; max-width: 1100px; margin: 12px auto; padding: 12px 16px; border: 1px solid #f59e0b; border-radius: 12px; background: #fffbeb; color: #92400e; font: 600 13px/1.4 Arial, sans-serif; }
     #newYear2027Overlay { position: fixed; inset: 0; z-index: 10002; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(2, 6, 23, .84); backdrop-filter: blur(8px); }
     #newYear2027Overlay.visible { display: flex !important; }
     #newYear2027Fx { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; opacity: 1; transition: opacity .3s ease; }
@@ -318,6 +325,8 @@
     <div class="blob-3 animate-pulse-slow absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full blur-3xl"></div>
   </div>
   <canvas id="particlesCanvas"></canvas>
+  <div id="portalBanner" class="portal-content-banner hidden"></div>
+  <div id="maintenanceNotice" class="hidden"></div>
   <div class="noise-overlay"></div>
   <div id="loginView" class="page-shell relative z-10">
     <div class="page-content">
@@ -578,6 +587,7 @@
         .withSuccessHandler(res => {
           resetLoginButton();
           if (!res.ok) {
+            if (res.maintenance) loadPortalContent();
             showToast(res.error || 'Ошибка входа');
             return;
           }
@@ -613,6 +623,7 @@
     function bootstrapPortal(login, shop) {
       google.script.run.withSuccessHandler(url => {
         portalBaseUrl = url || (location.origin + location.pathname);
+        loadPortalContent();
         document.getElementById('loginView').classList.add('hidden');
         document.getElementById('portalView').classList.remove('hidden');
         document.getElementById('who').textContent = login ? ('Вы: ' + login + (shop ? ' · ' + shop : '')) : '';
@@ -623,12 +634,41 @@
       }).getDeploymentUrl();
     }
 
+    function renderPortalContent(res) {
+      const banner = document.getElementById('portalBanner');
+      const notice = document.getElementById('maintenanceNotice');
+      if (res && res.text) {
+        banner.textContent = res.text;
+        banner.className = 'portal-content-banner ' + (res.type || 'info');
+      } else {
+        banner.className = 'portal-content-banner hidden';
+      }
+      if (res && res.maintenance) {
+        notice.textContent = res.maintenanceMessage || 'Портал временно недоступен из-за технических работ.';
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+      }
+    }
+
+    function loadPortalContent() {
+      google.script.run
+        .withSuccessHandler(renderPortalContent)
+        .withFailureHandler(function () {})
+        .getPortalBanner();
+    }
+
+    window.addEventListener('message', function (event) {
+      if (event.data && event.data.type === 'portal:content-updated') loadPortalContent();
+    });
+
     function loadSections() {
       google.script.run.withSuccessHandler(res => {
         if (!res.ok) {
           token = '';
           sections = [];
           showLogin();
+          if (res.maintenance) loadPortalContent();
           return;
         }
         sections = (res.sections || []).filter(s => s.key !== '2027' && s.key !== 'newyear2027' && s.url !== '__page=2027' && !/2027/.test(s.title || ''));
@@ -714,6 +754,7 @@
             token = '';
             sections = [];
             showLogin();
+            if (res && res.maintenance) loadPortalContent();
           } else {
             resetSessionWarning();
           }
@@ -1331,6 +1372,7 @@
       if (event.key === 'Escape' && overlay && overlay.classList.contains('visible')) closeNewYear2027();
     });
     loadNewYear2027Marquee();
+    loadPortalContent();
   </script>
 </body>
 </html>

@@ -89,6 +89,12 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
 .stat-box { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e4e7ec; }
 .stat-box-title { font-size: 13px; font-weight: 600; color: #344054; margin-bottom: 12px; }
+    #contentPanel h3 { margin: 18px 0 8px; font-size: 14px; color: #344054; }
+    #contentPanel label { display: block; margin: 8px 0 4px; font-size: 12px; color: #667085; }
+    #contentPanel input[type="text"], #contentPanel input[type="datetime-local"], #contentPanel input[type="number"], #contentPanel select { width: 100%; max-width: 640px; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 13px; }
+    #contentPanel input[type="checkbox"] { margin-right: 6px; }
+    #contentPanel .content-actions { margin-top: 16px; }
+    #contentSections { overflow-x: auto; }
 @media (max-width: 820px) { .stats-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -101,6 +107,7 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
   <button onclick="showTab('analytics')">📊 Аналитика</button>
   <button onclick="showTab('logs')">Журналы</button>
   <button onclick="showTab('activity')">👣 Активность</button>
+  <button onclick="showTab('content')">⚙️ Контент</button>
 </div>
 <div id="usersPanel" class="panel active">
   <h2><span>Список пользователей</span><button class="btn btn-primary" onclick="openAddModal()">+ Добавить пользователя</button></h2>
@@ -142,6 +149,45 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
   <div id="activityList"><div class="empty">Загрузка...</div></div>
 </div>
 
+<div id="contentPanel" class="panel">
+  <h2><span>Управление контентом</span><button class="btn" onclick="loadContent()">↻ Обновить</button></h2>
+  <h3>Навигация и разделы <button class="btn btn-primary" onclick="openSectionModal()">+ Добавить раздел</button></h3>
+  <div id="contentSections"><div class="empty">Загрузка...</div></div>
+  <h3>Баннер / уведомление</h3>
+  <label for="contentBannerText">Текст баннера</label>
+  <input id="contentBannerText" type="text" maxlength="500" placeholder="Например: Портал обновляется">
+  <label for="contentBannerType">Тип</label>
+  <select id="contentBannerType"><option value="info">Информация</option><option value="success">Успех</option><option value="warning">Предупреждение</option><option value="danger">Важно</option></select>
+  <label><input id="contentBannerActive" type="checkbox"> Показывать баннер</label>
+  <h3>Технические работы</h3>
+  <label><input id="contentMaintenanceEnabled" type="checkbox"> Включить технический режим</label>
+  <label for="contentMaintenanceMessage">Сообщение для пользователей</label>
+  <input id="contentMaintenanceMessage" type="text" maxlength="1000">
+  <h3>Новогодний режим 2027</h3>
+  <label><input id="contentNewYearEnabled" type="checkbox"> Включён</label>
+  <label for="contentNewYearStart">Начало</label>
+  <input id="contentNewYearStart" type="datetime-local">
+  <label for="contentNewYearEnd">Конец</label>
+  <input id="contentNewYearEnd" type="datetime-local">
+  <p class="hint">Время указывается в часовом поясе таблицы портала.</p>
+  <div class="content-actions"><button class="btn btn-primary" onclick="saveContentSettings()">Сохранить настройки контента</button></div>
+</div>
+
+<div id="sectionModal" class="modal hidden">
+  <div class="modal-content">
+    <h3 id="sectionModalTitle">Новый раздел</h3>
+    <label>Ключ</label><input id="sectionKey" type="text" placeholder="dashboard">
+    <label>Название</label><input id="sectionTitle" type="text">
+    <label>URL</label><input id="sectionUrl" type="text" placeholder="__page=dashboard или https://...">
+    <label>Режим</label><select id="sectionMode"><option value="iframe">iframe</option><option value="link">ссылка</option></select>
+    <label>Порядок</label><input id="sectionOrder" type="number" value="0">
+    <label><input id="sectionActive" type="checkbox" checked> Активен</label>
+    <label>Роли через запятую</label><input id="sectionRoles" type="text" placeholder="admin или пусто для всех">
+    <label>HTML-файл</label><input id="sectionFile" type="text" placeholder="Dashboard">
+    <div class="modal-actions"><button class="btn" onclick="closeSectionModal()">Отмена</button><button class="btn btn-success" onclick="confirmSection()">Сохранить</button></div>
+  </div>
+</div>
+
 <div id="addModal" class="modal hidden">
   <div class="modal-content">
     <h3>Новый пользователь</h3>
@@ -178,6 +224,7 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
 <script>
 var currentResetLogin = '';
 var currentEditLogin = '';
+var contentSections = [];
 var sessionsTimer = null;
 var allUsers = [];
 var activityView = 'summary';
@@ -199,18 +246,20 @@ function loadStats() {
 }
 
 function showTab(name) {
-  var idx = { users: 0, sessions: 1, analytics: 2, logs: 3, activity: 4 }[name];
+  var idx = { users: 0, sessions: 1, analytics: 2, logs: 3, activity: 4, content: 5 }[name];
   document.querySelectorAll('.tabs button').forEach(function(b, i) { b.classList.toggle('active', i === idx); });
   document.getElementById('usersPanel').classList.toggle('active', name === 'users');
   document.getElementById('sessionsPanel').classList.toggle('active', name === 'sessions');
   document.getElementById('analyticsPanel').classList.toggle('active', name === 'analytics');
   document.getElementById('logsPanel').classList.toggle('active', name === 'logs');
   document.getElementById('activityPanel').classList.toggle('active', name === 'activity');
+  document.getElementById('contentPanel').classList.toggle('active', name === 'content');
   if (name === 'users') { loadUsers(); loadStats(); }
   if (name === 'sessions') { loadSessions(); startSessionsRefresh(); loadStats(); }
   if (name === 'analytics') { loadAnalytics(); loadStats(); }
   if (name === 'logs') { loadFailLogs(); loadStats(); }
   if (name === 'activity') loadActivity();
+  if (name === 'content') loadContent();
   if (name !== 'sessions') stopSessionsRefresh();
 }
 
@@ -267,6 +316,109 @@ function renderUsersTable(users) {
   });
   html += '</table>';
   document.getElementById('usersList').innerHTML = html;
+}
+
+function notifyContentChanged() {
+  try { window.parent.postMessage({ type: 'portal:content-updated' }, '*'); } catch (e) {}
+}
+
+function loadContent() {
+  document.getElementById('contentSections').innerHTML = '<div class="empty">Загрузка...</div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) {
+        document.getElementById('contentSections').innerHTML = '<div class="empty">Ошибка: ' + escHtml(res.error) + '</div>';
+        return;
+      }
+      contentSections = res.sections || [];
+      renderContentSections();
+      var s = res.settings || {};
+      document.getElementById('contentBannerText').value = s.banner_text || '';
+      document.getElementById('contentBannerType').value = s.banner_type || 'info';
+      document.getElementById('contentBannerActive').checked = !!s.banner_active;
+      document.getElementById('contentMaintenanceEnabled').checked = !!s.maintenance_enabled;
+      document.getElementById('contentMaintenanceMessage').value = s.maintenance_message || '';
+      document.getElementById('contentNewYearEnabled').checked = !!s.newyear_enabled;
+      document.getElementById('contentNewYearStart').value = s.newyear_start || '';
+      document.getElementById('contentNewYearEnd').value = s.newyear_end || '';
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('contentSections').innerHTML = '<div class="empty">Ошибка сети: ' + escHtml(err && err.message ? err.message : err) + '</div>';
+    })
+    .getPortalContentSettings(ADMIN_TOKEN);
+}
+
+function renderContentSections() {
+  if (!contentSections.length) {
+    document.getElementById('contentSections').innerHTML = '<div class="empty">Разделов нет</div>';
+    return;
+  }
+  var html = '<table><tr><th>Ключ</th><th>Название</th><th>URL</th><th>Режим</th><th>Порядок</th><th>Статус</th><th>Роли</th><th>Файл</th><th></th></tr>';
+  contentSections.forEach(function(s, i) {
+    html += '<tr><td>' + escHtml(s.key) + '</td><td>' + escHtml(s.title) + '</td><td>' + escHtml(s.url || '—') + '</td><td>' + escHtml(s.mode) + '</td><td>' + (s.order || 0) + '</td><td>' + (s.active ? 'Активен' : 'Отключён') + '</td><td>' + escHtml(s.roles || 'Все') + '</td><td>' + escHtml(s.file || '—') + '</td><td><button class="btn" onclick="openSectionModal(' + i + ')">✎</button></td></tr>';
+  });
+  document.getElementById('contentSections').innerHTML = html + '</table>';
+}
+
+function openSectionModal(index) {
+  var s = index === undefined || index === null ? null : contentSections[index];
+  document.getElementById('sectionModalTitle').textContent = s ? 'Редактировать раздел' : 'Новый раздел';
+  document.getElementById('sectionKey').value = s ? s.key : '';
+  document.getElementById('sectionKey').disabled = !!s;
+  document.getElementById('sectionTitle').value = s ? s.title : '';
+  document.getElementById('sectionUrl').value = s ? s.url : '';
+  document.getElementById('sectionMode').value = s ? s.mode : 'iframe';
+  document.getElementById('sectionOrder').value = s ? (s.order || 0) : 0;
+  document.getElementById('sectionActive').checked = s ? !!s.active : true;
+  document.getElementById('sectionRoles').value = s ? s.roles : '';
+  document.getElementById('sectionFile').value = s ? s.file : '';
+  document.getElementById('sectionModal').classList.remove('hidden');
+}
+
+function closeSectionModal() { document.getElementById('sectionModal').classList.add('hidden'); }
+
+function confirmSection() {
+  var payload = {
+    key: document.getElementById('sectionKey').value.trim(),
+    title: document.getElementById('sectionTitle').value.trim(),
+    url: document.getElementById('sectionUrl').value.trim(),
+    mode: document.getElementById('sectionMode').value,
+    order: Number(document.getElementById('sectionOrder').value) || 0,
+    active: document.getElementById('sectionActive').checked,
+    roles: document.getElementById('sectionRoles').value.trim(),
+    file: document.getElementById('sectionFile').value.trim()
+  };
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { alert('Ошибка: ' + res.error); return; }
+      closeSectionModal();
+      notifyContentChanged();
+      loadContent();
+    })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .savePortalSection(ADMIN_TOKEN, JSON.stringify(payload));
+}
+
+function saveContentSettings() {
+  var payload = {
+    banner_text: document.getElementById('contentBannerText').value,
+    banner_type: document.getElementById('contentBannerType').value,
+    banner_active: document.getElementById('contentBannerActive').checked,
+    maintenance_enabled: document.getElementById('contentMaintenanceEnabled').checked,
+    maintenance_message: document.getElementById('contentMaintenanceMessage').value,
+    newyear_enabled: document.getElementById('contentNewYearEnabled').checked,
+    newyear_start: document.getElementById('contentNewYearStart').value,
+    newyear_end: document.getElementById('contentNewYearEnd').value
+  };
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { alert('Ошибка: ' + res.error); return; }
+      alert('Настройки контента сохранены');
+      notifyContentChanged();
+      loadContent();
+    })
+    .withFailureHandler(function(err) { alert('Ошибка: ' + (err && err.message ? err.message : err)); })
+    .savePortalContentSettings(ADMIN_TOKEN, JSON.stringify(payload));
 }
 
 function loadUsers() {
