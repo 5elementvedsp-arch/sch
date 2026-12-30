@@ -288,6 +288,7 @@
     #newYear2027Overlay.assembled .new-year-dialog { opacity: 1; transform: scale(1); pointer-events: auto; }
     #newYear2027Overlay.assembled #newYear2027Fx { opacity: 0; }
     body.no-anim #newYear2027Fx { display: none !important; }
+    body.no-anim #newYear2027Overlay.assembling #newYear2027Fx { display: block !important; }
     body.no-anim .new-year-dialog { transition: none; }
 
     .new-year-dialog { position: relative; display: flex; flex-direction: column; width: min(1100px, 96vw); height: min(820px, 92vh); overflow: hidden; border: 1px solid rgba(34, 211, 238, .45); border-radius: 18px; background: #050814; box-shadow: 0 30px 100px rgba(0, 0, 0, .65); }
@@ -1096,7 +1097,7 @@
       const overlay = document.getElementById('newYear2027Overlay');
       const canvas = document.getElementById('newYear2027Fx');
       const dialog = overlay ? overlay.querySelector('.new-year-dialog') : null;
-      if (!overlay || !canvas || !dialog || newYear2027AnimationsDisabled() || typeof requestAnimationFrame !== 'function') {
+      if (!overlay || !canvas || !dialog) {
         finishNewYear2027Assembly();
         return;
       }
@@ -1105,6 +1106,7 @@
         finishNewYear2027Assembly();
         return;
       }
+      const staticMode = newYear2027AnimationsDisabled() || typeof requestAnimationFrame !== 'function';
       cancelNewYear2027Assembly();
       const token = newYear2027AssemblyToken;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1190,29 +1192,9 @@
         return value < 0.5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2;
       }
 
-      let startedAt = null;
-      let holdStartedAt = null;
-      function draw(now) {
-        if (token !== newYear2027AssemblyToken) return;
-        if (newYear2027AnimationsDisabled()) {
-          finishNewYear2027Assembly();
-          return;
-        }
-        const time = typeof now === 'number' ? now : Date.now();
-        if (startedAt === null) startedAt = time;
-        const progress = Math.min(1, Math.max(0, (time - startedAt) / NEW_YEAR_2027_ASSEMBLY_MS));
-        const eased = ease(progress);
+      function paintPoints(eased) {
         const light = document.body.classList.contains('light');
         ctx.clearRect(0, 0, width, height);
-        particles.forEach(p => {
-          const local = Math.max(0, Math.min(1, (progress - p.delay) / (1 - p.delay)));
-          const e = ease(local);
-          const inv = 1 - e;
-          const controlX = (p.sx + p.tx) / 2 + p.bendX;
-          const controlY = (p.sy + p.ty) / 2 + p.bendY;
-          p.x = inv * inv * p.sx + 2 * inv * e * controlX + e * e * p.tx + Math.sin(progress * Math.PI * 4 + p.phase) * 12 * (1 - e);
-          p.y = inv * inv * p.sy + 2 * inv * e * controlY + e * e * p.ty + Math.cos(progress * Math.PI * 4 + p.phase) * 12 * (1 - e);
-        });
         ctx.shadowBlur = 0;
         ctx.globalAlpha = 0.2 + eased * 0.8;
         const colors = light ? lightColors : darkColors;
@@ -1226,6 +1208,46 @@
           ctx.fill();
         });
         ctx.globalAlpha = 1;
+      }
+
+      function showStaticAssembly() {
+        particles.forEach(p => {
+          p.x = p.tx;
+          p.y = p.ty;
+        });
+        paintPoints(1);
+        if (newYear2027Timer !== null) clearTimeout(newYear2027Timer);
+        newYear2027Timer = setTimeout(finishNewYear2027Assembly, NEW_YEAR_2027_HOLD_MS);
+      }
+
+      if (staticMode) {
+        showStaticAssembly();
+        return;
+      }
+
+      let startedAt = null;
+      let holdStartedAt = null;
+      function draw(now) {
+        if (token !== newYear2027AssemblyToken) return;
+        if (newYear2027AnimationsDisabled()) {
+          cancelNewYear2027Assembly();
+          showStaticAssembly();
+          return;
+        }
+        const time = typeof now === 'number' ? now : Date.now();
+        if (startedAt === null) startedAt = time;
+        const progress = Math.min(1, Math.max(0, (time - startedAt) / NEW_YEAR_2027_ASSEMBLY_MS));
+        const eased = ease(progress);
+        particles.forEach(p => {
+          const local = Math.max(0, Math.min(1, (progress - p.delay) / (1 - p.delay)));
+          const e = ease(local);
+          const inv = 1 - e;
+          const controlX = (p.sx + p.tx) / 2 + p.bendX;
+          const controlY = (p.sy + p.ty) / 2 + p.bendY;
+          p.x = inv * inv * p.sx + 2 * inv * e * controlX + e * e * p.tx + Math.sin(progress * Math.PI * 4 + p.phase) * 12 * (1 - e);
+          p.y = inv * inv * p.sy + 2 * inv * e * controlY + e * e * p.ty + Math.cos(progress * Math.PI * 4 + p.phase) * 12 * (1 - e);
+        });
+        paintPoints(eased);
         if (progress < 1) {
           newYear2027AssemblyRAF = requestAnimationFrame(draw);
           return;
