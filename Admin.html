@@ -95,6 +95,15 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
     #contentPanel input[type="checkbox"] { margin-right: 6px; }
     #contentPanel .content-actions { margin-top: 16px; }
     #contentSections { overflow-x: auto; }
+    .preview-modal-content { max-width: 760px; }
+    .preview-portal { padding: 16px; border: 1px solid #e4e7ec; border-radius: 10px; background: #f8fafc; }
+    .preview-banner, .preview-maintenance { margin-bottom: 10px; padding: 10px 12px; border-radius: 9px; font: 600 13px/1.4 Arial, sans-serif; }
+    .preview-banner.info { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .preview-banner.success { background: #ecfdf3; color: #067647; border: 1px solid #a7f3d0; }
+    .preview-banner.warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .preview-banner.danger { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
+    .preview-maintenance { background: #fffbeb; color: #92400e; border: 1px solid #f59e0b; }
+    .preview-portal-placeholder { padding: 28px 12px; text-align: center; color: #667085; background: #fff; border: 1px dashed #d0d5dd; border-radius: 8px; }
 @media (max-width: 820px) { .stats-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -170,7 +179,8 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
   <label for="contentNewYearEnd">Конец</label>
   <input id="contentNewYearEnd" type="datetime-local">
   <p class="hint">Время указывается в часовом поясе таблицы портала.</p>
-  <div class="content-actions"><button class="btn btn-primary" onclick="saveContentSettings()">Сохранить настройки контента</button></div>
+  <div class="content-actions"><button class="btn" onclick="openContentPreview()">Проверить</button><button class="btn btn-primary" onclick="saveContentSettings()">Сохранить настройки контента</button></div>
+  <p class="hint">«Проверить» показывает текущие значения формы без сохранения.</p>
 </div>
 
 <div id="sectionModal" class="modal hidden">
@@ -185,6 +195,20 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
     <label>Роли через запятую</label><input id="sectionRoles" type="text" placeholder="admin или пусто для всех">
     <label>HTML-файл</label><input id="sectionFile" type="text" placeholder="Dashboard">
     <div class="modal-actions"><button class="btn" onclick="closeSectionModal()">Отмена</button><button class="btn btn-success" onclick="confirmSection()">Сохранить</button></div>
+  </div>
+</div>
+
+<div id="contentPreviewModal" class="modal hidden">
+  <div class="modal-content preview-modal-content">
+    <h3>Предпросмотр для пользователя</h3>
+    <p class="hint">Показываются включённые элементы с текущими значениями формы. Изменения не сохраняются.</p>
+    <div class="preview-portal">
+      <div id="previewBanner" class="preview-banner" style="display:none"></div>
+      <div id="previewMaintenance" class="preview-maintenance" style="display:none"></div>
+      <div class="preview-portal-placeholder">Форма входа портала</div>
+    </div>
+    <div id="previewEmpty" class="empty" style="display:none">Сейчас баннер и сообщение о технических работах выключены.</div>
+    <div class="modal-actions"><button class="btn btn-primary" onclick="closeContentPreview()">Закрыть</button></div>
   </div>
 </div>
 
@@ -316,6 +340,38 @@ function renderUsersTable(users) {
   });
   html += '</table>';
   document.getElementById('usersList').innerHTML = html;
+}
+
+function openContentPreview() {
+  const bannerText = document.getElementById('contentBannerText').value.trim();
+  const showBanner = document.getElementById('contentBannerActive').checked && !!bannerText;
+  const banner = document.getElementById('previewBanner');
+  if (showBanner) {
+    banner.textContent = bannerText;
+    banner.className = 'preview-banner ' + document.getElementById('contentBannerType').value;
+    banner.style.display = 'block';
+  } else {
+    banner.textContent = '';
+    banner.className = 'preview-banner';
+    banner.style.display = 'none';
+  }
+
+  const showMaintenance = document.getElementById('contentMaintenanceEnabled').checked;
+  const maintenance = document.getElementById('previewMaintenance');
+  if (showMaintenance) {
+    maintenance.textContent = document.getElementById('contentMaintenanceMessage').value.trim() || 'Портал временно недоступен из-за технических работ. Попробуйте позже.';
+    maintenance.style.display = 'block';
+  } else {
+    maintenance.textContent = '';
+    maintenance.style.display = 'none';
+  }
+
+  document.getElementById('previewEmpty').style.display = showBanner || showMaintenance ? 'none' : 'block';
+  document.getElementById('contentPreviewModal').classList.remove('hidden');
+}
+
+function closeContentPreview() {
+  document.getElementById('contentPreviewModal').classList.add('hidden');
 }
 
 function notifyContentChanged() {
