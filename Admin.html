@@ -180,7 +180,7 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
   <input id="contentNewYearEnd" type="datetime-local">
   <p class="hint">Время указывается в часовом поясе таблицы портала.</p>
   <div class="content-actions"><button class="btn" onclick="openContentPreview()">Проверить</button><button class="btn btn-primary" onclick="saveContentSettings()">Сохранить настройки контента</button></div>
-  <p class="hint">«Проверить» показывает текущие значения формы без сохранения.</p>
+  <p class="hint">«Проверить» показывает введённые значения без сохранения и без учёта флажков публикации.</p>
 </div>
 
 <div id="sectionModal" class="modal hidden">
@@ -201,7 +201,7 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
 <div id="contentPreviewModal" class="modal hidden">
   <div class="modal-content preview-modal-content">
     <h3>Предпросмотр для пользователя</h3>
-    <p class="hint">Показываются включённые элементы с текущими значениями формы. Изменения не сохраняются.</p>
+    <p class="hint">Текст и сообщение показываются для проверки даже при снятых флажках публикации. Изменения не сохраняются.</p>
     <div class="preview-portal">
       <div id="previewBanner" class="preview-banner" style="display:none"></div>
       <div id="previewMaintenance" class="preview-maintenance" style="display:none"></div>
@@ -344,7 +344,7 @@ function renderUsersTable(users) {
 
 function openContentPreview() {
   const bannerText = document.getElementById('contentBannerText').value.trim();
-  const showBanner = document.getElementById('contentBannerActive').checked && !!bannerText;
+  const showBanner = !!bannerText;
   const banner = document.getElementById('previewBanner');
   if (showBanner) {
     banner.textContent = bannerText;
@@ -356,10 +356,11 @@ function openContentPreview() {
     banner.style.display = 'none';
   }
 
-  const showMaintenance = document.getElementById('contentMaintenanceEnabled').checked;
+  const maintenanceText = document.getElementById('contentMaintenanceMessage').value.trim();
+  const showMaintenance = !!maintenanceText || document.getElementById('contentMaintenanceEnabled').checked;
   const maintenance = document.getElementById('previewMaintenance');
   if (showMaintenance) {
-    maintenance.textContent = document.getElementById('contentMaintenanceMessage').value.trim() || 'Портал временно недоступен из-за технических работ. Попробуйте позже.';
+    maintenance.textContent = maintenanceText || 'Портал временно недоступен из-за технических работ. Попробуйте позже.';
     maintenance.style.display = 'block';
   } else {
     maintenance.textContent = '';
