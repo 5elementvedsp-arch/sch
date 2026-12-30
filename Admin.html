@@ -110,6 +110,15 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
     #shopsWithoutLogins ul { margin: 0; padding-left: 22px; background: #fff; border-radius: 8px; padding: 12px 12px 12px 34px; }
     .report-table-wrap { max-height: 560px; overflow: auto; }
     .report-table-wrap thead th { position: sticky; top: 0; z-index: 2; background: #f9fafb; }
+    .report-filters { margin: 8px 0 12px; }
+    .report-filters summary { cursor: pointer; color: #0056b3; font-size: 12px; }
+    .report-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 10px 0; }
+    .report-filter-grid label { font-size: 11px; color: #667085; }
+    .report-filter-grid input { display: block; box-sizing: border-box; width: 100%; margin-top: 3px; padding: 6px 8px; border: 1px solid #d0d5dd; border-radius: 6px; }
+    .report-filter-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .report-sort { border: 0; background: transparent; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; width: 100%; }
+    .report-sort span { color: #98a2b3; margin-left: 4px; }
+    .report-sort.active { color: #0056b3; }
     .report-pagination { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; color: #667085; font-size: 12px; }
     .without-logins { margin-top: 8px; }
     .without-logins summary { cursor: pointer; font-weight: 600; color: #344054; }
@@ -178,6 +187,24 @@ th { background: #f9fafb; font-weight: 600; color: #667085; }
   </div>
   <p class="hint">Если даты не указаны, отчёт формируется за прошедший календарный день по часовому поясу таблицы.<br>«Всего за период» — успешные входы плюс неудачные попытки. Колонки «всего» показывают успешные входы по накопительному журналу.</p>
   <div class="filter-row"><input id="reportShopFilter" type="search" placeholder="Найти магазин..." oninput="onReportShopFilter()"></div>
+  <details class="report-filters">
+    <summary>Фильтры и сортировка по колонкам</summary>
+    <div class="report-filter-grid">
+      <label>Успешных от<input id="reportSuccessMin" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Успешных до<input id="reportSuccessMax" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Неудачных от<input id="reportFailMin" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Неудачных до<input id="reportFailMax" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Всего от<input id="reportTotalMin" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+      <label>Всего до<input id="reportTotalMax" type="number" min="0" oninput="onShopReportNumericFilter()"></label>
+    </div>
+    <div class="report-filter-actions">
+      <button class="btn" onclick="setShopReportQuickFilter('no-success')">Без успешных</button>
+      <button class="btn" onclick="setShopReportQuickFilter('with-fail')">С неудачными</button>
+      <button class="btn" onclick="setShopReportQuickFilter('')">Убрать пресет</button>
+      <button class="btn" onclick="resetShopReportFilters()">Сбросить всё</button>
+    </div>
+    <p class="hint">Нажмите на заголовок колонки, чтобы отсортировать по ней повторно — направление изменится.</p>
+  </details>
   <div id="reportTotals" class="stats"></div>
   <h3>Входы по магазинам</h3>
   <div id="shopReportList"><div class="empty">Нажмите «Сформировать», чтобы загрузить отчёт.</div></div>
@@ -283,6 +310,14 @@ var shopReportRows = [];
 var shopReportPage = 0;
 var shopReportPageSize = 10;
 var shopReportQuery = '';
+var shopReportSortKey = 'shop';
+var shopReportSortDirection = 1;
+var shopReportQuickFilter = '';
+var shopReportFilters = {
+  successMin: '', successMax: '',
+  failMin: '', failMax: '',
+  totalMin: '', totalMax: ''
+};
 var sessionsTimer = null;
 var allUsers = [];
 var activityView = 'summary';
@@ -432,10 +467,7 @@ function loadShopReport() {
         '<div class="stat-card"><div class="stat-label">Всего попыток за период</div><div class="stat-value">' + periodTotal + '</div></div>' +
         '<div class="stat-card"><div class="stat-label">Магазинов в отчёте</div><div class="stat-value">' + (res.shops || []).length + '</div></div>';
       shopReportRows = res.shops || [];
-      shopReportPage = 0;
-      shopReportQuery = '';
-      document.getElementById('reportShopFilter').value = '';
-      renderShopReportTable();
+      resetShopReportFilters();
       const without = res.withoutLogins || [];
       document.getElementById('shopsWithoutLoginsSummary').textContent = 'Магазины без успешных входов (' + without.length + ')';
       document.getElementById('shopsWithoutLoginsList').innerHTML = without.length ?
@@ -454,10 +486,55 @@ function loadShopReport() {
     .getShopReport(ADMIN_TOKEN, start, end);
 }
 
+function reportSortValue(row, key) {
+  if (key === 'shop') return String(row.shop || '').toLowerCase();
+  if (key === 'lastLogin' || key === 'allTimeLastLogin') {
+    const match = String(row[key] || '').match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/);
+    return match ? match[3] + '-' + match[2] + '-' + match[1] + 'T' + match[4] + ':' + match[5] : '';
+  }
+  let value = row[key];
+  if (key === 'total' && typeof value !== 'number') value = Number(row.success || 0) + Number(row.fail || 0);
+  const number = Number(value || 0);
+  return isFinite(number) ? number : 0;
+}
+
+function reportNumberInRange(value, min, max) {
+  const number = Number(value || 0);
+  const minNumber = min === '' ? null : Number(min);
+  const maxNumber = max === '' ? null : Number(max);
+  if (minNumber !== null && isFinite(minNumber) && number < minNumber) return false;
+  if (maxNumber !== null && isFinite(maxNumber) && number > maxNumber) return false;
+  return true;
+}
+
+function shopReportSortHeader(label, key) {
+  const active = shopReportSortKey === key;
+  const indicator = active ? (shopReportSortDirection > 0 ? '↑' : '↓') : '↕';
+  return '<th><button type="button" class="report-sort' + (active ? ' active' : '') +
+    '" onclick="sortShopReport(&quot;' + key + '&quot;)">' + escHtml(label) +
+    ' <span>' + indicator + '</span></button></th>';
+}
+
 function renderShopReportTable() {
   const query = shopReportQuery.trim().toLowerCase();
   const filtered = shopReportRows.filter(function(row) {
-    return !query || String(row.shop || '').toLowerCase().indexOf(query) >= 0;
+    if (query && String(row.shop || '').toLowerCase().indexOf(query) < 0) return false;
+    const total = typeof row.total === 'number' ? row.total : Number(row.success || 0) + Number(row.fail || 0);
+    if (!reportNumberInRange(row.success, shopReportFilters.successMin, shopReportFilters.successMax)) return false;
+    if (!reportNumberInRange(row.fail, shopReportFilters.failMin, shopReportFilters.failMax)) return false;
+    if (!reportNumberInRange(total, shopReportFilters.totalMin, shopReportFilters.totalMax)) return false;
+    if (shopReportQuickFilter === 'no-success' && Number(row.success || 0) !== 0) return false;
+    if (shopReportQuickFilter === 'with-fail' && Number(row.fail || 0) <= 0) return false;
+    return true;
+  });
+  filtered.sort(function(a, b) {
+    const aValue = reportSortValue(a, shopReportSortKey);
+    const bValue = reportSortValue(b, shopReportSortKey);
+    if (aValue < bValue) return -shopReportSortDirection;
+    if (aValue > bValue) return shopReportSortDirection;
+    const aShop = String(a.shop || '');
+    const bShop = String(b.shop || '');
+    return aShop < bShop ? -1 : aShop > bShop ? 1 : 0;
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / shopReportPageSize));
   if (shopReportPage >= totalPages) shopReportPage = totalPages - 1;
@@ -469,7 +546,15 @@ function renderShopReportTable() {
     container.innerHTML = '<div class="empty">Нет магазинов по фильтру.</div>';
     return;
   }
-  let html = '<div class="report-table-wrap"><table><thead><tr><th>Магазин</th><th>Успешных за период</th><th>Неудачных за период</th><th>Всего за период</th><th>Последний вход за период</th><th>Успешных всего</th><th>Последний вход всего</th></tr></thead><tbody>';
+  let html = '<div class="report-table-wrap"><table><thead><tr>' +
+    shopReportSortHeader('Магазин', 'shop') +
+    shopReportSortHeader('Успешных за период', 'success') +
+    shopReportSortHeader('Неудачных за период', 'fail') +
+    shopReportSortHeader('Всего за период', 'total') +
+    shopReportSortHeader('Последний вход за период', 'lastLogin') +
+    shopReportSortHeader('Успешных всего', 'allTimeTotal') +
+    shopReportSortHeader('Последний вход всего', 'allTimeLastLogin') +
+    '</tr></thead><tbody>';
   rows.forEach(function(row) {
     const periodTotal = typeof row.total === 'number' ? row.total : row.success + row.fail;
     html += '<tr><td>' + escHtml(row.shop) + '</td>' +
@@ -481,7 +566,8 @@ function renderShopReportTable() {
       '<td>' + escHtml(row.allTimeLastLogin || '—') + '</td></tr>';
   });
   html += '</tbody></table></div>';
-  html += '<div class="report-pagination"><span>Страница ' + (shopReportPage + 1) + ' из ' + totalPages + ' · показано ' + rows.length + ' из ' + filtered.length + '</span>';
+  const filterNote = filtered.length === shopReportRows.length ? '' : ' · отфильтровано ' + filtered.length + ' из ' + shopReportRows.length;
+  html += '<div class="report-pagination"><span>Страница ' + (shopReportPage + 1) + ' из ' + totalPages + ' · показано ' + rows.length + ' из ' + filtered.length + filterNote + '</span>';
   if (shopReportPage > 0) html += '<button class="btn" onclick="changeShopReportPage(-1)">← Назад</button>';
   if (shopReportPage < totalPages - 1) html += '<button class="btn" onclick="changeShopReportPage(1)">Вперёд →</button>';
   html += '</div>';
@@ -490,6 +576,54 @@ function renderShopReportTable() {
 
 function changeShopReportPage(delta) {
   shopReportPage += delta;
+  renderShopReportTable();
+}
+
+function sortShopReport(key) {
+  if (shopReportSortKey === key) {
+    shopReportSortDirection *= -1;
+  } else {
+    shopReportSortKey = key;
+    shopReportSortDirection = key === 'shop' ? 1 : -1;
+  }
+  shopReportPage = 0;
+  renderShopReportTable();
+}
+
+function onShopReportNumericFilter() {
+  shopReportFilters = {
+    successMin: document.getElementById('reportSuccessMin').value,
+    successMax: document.getElementById('reportSuccessMax').value,
+    failMin: document.getElementById('reportFailMin').value,
+    failMax: document.getElementById('reportFailMax').value,
+    totalMin: document.getElementById('reportTotalMin').value,
+    totalMax: document.getElementById('reportTotalMax').value
+  };
+  shopReportPage = 0;
+  renderShopReportTable();
+}
+
+function setShopReportQuickFilter(mode) {
+  shopReportQuickFilter = mode && mode === shopReportQuickFilter ? '' : mode;
+  shopReportPage = 0;
+  renderShopReportTable();
+}
+
+function resetShopReportFilters() {
+  shopReportQuery = '';
+  shopReportQuickFilter = '';
+  shopReportSortKey = 'shop';
+  shopReportSortDirection = 1;
+  shopReportFilters = {
+    successMin: '', successMax: '',
+    failMin: '', failMax: '',
+    totalMin: '', totalMax: ''
+  };
+  shopReportPage = 0;
+  ['reportShopFilter', 'reportSuccessMin', 'reportSuccessMax', 'reportFailMin', 'reportFailMax', 'reportTotalMin', 'reportTotalMax'].forEach(function(id) {
+    const element = document.getElementById(id);
+    if (element) element.value = '';
+  });
   renderShopReportTable();
 }
 
