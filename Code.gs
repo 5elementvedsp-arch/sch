@@ -1917,15 +1917,21 @@ function getShopReport(token, startDate, endDate) {
     }
   }
   let usedLegacy = false;
-  if (!successRows.length) {
-    const logSh = ss.getSheetByName('logins');
-    if (logSh) {
-      const data = logSh.getDataRange().getValues();
-      for (let i = 1; i < data.length; i++) {
-        if (!digestInPeriod_(data[i][1], period)) continue;
-        successRows.push({ login: data[i][0], shop: data[i][6] });
-      }
-      usedLegacy = successRows.length > 0;
+  const logSh = ss.getSheetByName('logins');
+  if (logSh) {
+    const data = logSh.getDataRange().getValues();
+    const detailedLogins = Object.create(null);
+    successRows.forEach(row => {
+      detailedLogins[String(row.login || '').trim().toLowerCase()] = true;
+    });
+    for (let i = 1; i < data.length; i++) {
+      if (!digestInPeriod_(data[i][1], period)) continue;
+      const login = String(data[i][0] || '').trim();
+      const loginKey = login.toLowerCase();
+      if (detailedLogins[loginKey]) continue;
+      successRows.push({ login: login, shop: data[i][6] });
+      detailedLogins[loginKey] = true;
+      usedLegacy = true;
     }
   }
   successRows.forEach(row => ensureShop(shopForLogin(row.login, row.shop)).success++);
